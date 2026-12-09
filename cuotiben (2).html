@@ -1,0 +1,1413 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>錯題本小幫手</title>
+<meta name="claude:search" content="給國中小學生用的錯題本網頁工具。拍照或手動記下考卷上的錯題，寫下正確答案、錯在哪裡、解析和一題類似題，標記練習進度，看錯因統計，並一鍵產生可列印的練習卷；可以把資料存在學生自己的 Google 雲端硬碟。畫面像一本有彩色科目索引標籤的筆記本。也叫錯題整理、訂正本、mistake notebook。">
+<!-- 管理者設定：把 Google OAuth 用戶端 ID（結尾是 .apps.googleusercontent.com）貼進下一行的 content="" 裡。留空就只存在學生自己的瀏覽器。 -->
+<meta name="google-client-id" content="465144750232-3semmv8tu5c9k2ijcq6kk1vov0qdmcvj.apps.googleusercontent.com">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool for students: calm, clear, encouraging
+   IDEA a real paper 錯題本: ruled pages, coloured subject index tabs, red-pen corrections, a blue sticky for the similar question
+   PICTURE the notebook itself: purple cover band with the mastery ribbon, subject tabs, then the corrected pages
+   COLOUR white paper; 文華 purple cover; yellow, red and green as the working colours (status, tabs, corrections)
+   TYPE Noto Sans TC 900 titles + Noto Sans TC text; Noto Serif TC for question text
+   LAYOUT cover band (title + actions | mastery figure), tabs, pages in two columns on a laptop, one on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#15101c);--ink:light-dark(#1f1a29,#efe9f6);--sub:light-dark(#5b5468,#b9b0c8);--line:light-dark(#e4dfea,#372c45);--card:light-dark(#ffffff,#1e1728);--soft:light-dark(#f6f2fa,#241c30);--rule:light-dark(#e3ecf8,#2b2338);--pur:#4b1f73;--pur2:light-dark(#6a2c91,#c3a0e8);--yel:#f5c400;--red:light-dark(#c81e3a,#ff7a8c);--grn:light-dark(#1b8a4b,#62d394);--blue:light-dark(#eaf3ff,#1c2a40)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;letter-spacing:-.01em;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin-inline:auto}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);cursor:pointer;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+a.btn{color:var(--ink);text-decoration:none}
+.btn:hover{border-color:var(--pur2)}.btn.pri{background:var(--yel);border-color:var(--yel);color:#2a1d00;font-weight:700}.btn.danger{color:var(--red)}.btn.sm{min-height:38px;padding:6px 12px;font-size:14.5px}.btn[disabled]{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+input,select,textarea{font-size:16px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px;min-height:44px;width:100%}
+textarea{resize:vertical;line-height:1.6}
+.pre{white-space:pre-wrap;overflow-wrap:anywhere}
+.hint{color:var(--sub);font-size:14px;margin:6px 0 0}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.cover{background:var(--pur);color:#fff}
+.cover .in{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center}
+.cover h1{font-size:clamp(34px,5vw,52px);font-weight:900}
+.cover p{margin:10px 0 18px;color:#e9ddf5;max-width:34em}
+.cover .acts{display:flex;flex-wrap:wrap;gap:10px}
+.cover .ghost{background:transparent;color:#fff;border-color:#ffffff66}
+.mast{background:#ffffff14;border:1px solid #ffffff2e;border-radius:16px;padding:18px 20px}
+.mast .big{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.mast .big b{font-size:clamp(44px,7vw,72px);font-weight:900;line-height:1;color:var(--yel)}
+.mast .big span{color:#f1e8fa}
+.rib{display:flex;height:22px;border-radius:999px;overflow:hidden;background:#ffffff24;margin:14px 0 10px}
+.rib span{height:100%}
+.s0{background:#ff6b7f}.s1{background:var(--yel)}.s2{background:#4fd18b}
+.leg{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:#efe6f8}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
+.mast .n{font-size:14px;color:#d8c8ea;margin-top:6px}
+.sync{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:16px;font-size:14.5px;color:#e9ddf5}
+.sync .btn{min-height:38px}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block;flex:none}
+.dot.ok{background:#4fd18b}.dot.bad{background:#ff6b7f}.dot.idle{background:#d8c8ea}.dot.sy{background:var(--yel)}
+.tabs{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.tabs .in{display:flex;gap:4px;overflow-x:auto}
+.tabs a{flex:none;padding:12px 16px;color:var(--sub);text-decoration:none;font-weight:700;border-bottom:3px solid transparent}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--yel)}
+@media(max-width:760px){.cover .in{grid-template-columns:minmax(0,1fr)}}
+</style>
+<header class="cover band noprint">
+  <div class="in">
+    <div>
+      <h1>錯題本</h1>
+      <p>把考卷上的錯題記下來：寫出正確答案和錯在哪裡，再做一題類似題。考前一鍵出練習卷，只練還沒學會的。</p>
+      <div class="acts">
+        <button class="btn pri" id="b-photo" type="button">拍照新增錯題</button>
+        <button class="btn ghost" id="b-add" type="button">手動新增</button>
+      </div>
+      <div class="sync" id="sync" role="status" hidden></div>
+    </div>
+    <div class="mast" aria-label="訂正進度">
+      <div class="big"><b id="m-pct">0%</b><span>的錯題，類似題也會了</span></div>
+      <div class="rib" id="m-rib"></div>
+      <div class="leg" id="m-leg"></div>
+      <div class="n" id="m-n"></div>
+    </div>
+  </div>
+</header>
+<nav class="tabs noprint" aria-label="頁面">
+  <div class="in">
+    <a href="#book">錯題本</a><a href="#paper">出練習卷</a><a href="#stats">錯因分析</a><a href="#backup">備份與設定</a>
+  </div>
+</nav>
+
+<style>
+.subj{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{min-height:42px;border:0;border-radius:10px 10px 0 0;padding:8px 14px;cursor:pointer;font-weight:700;background:color-mix(in srgb,var(--c) 14%,var(--bg));color:var(--ink);border-bottom:3px solid var(--c)}
+.tab b{margin-left:6px;font-weight:500;color:var(--sub)}
+.tab.on{background:var(--c);color:#fff}.tab.on b{color:#ffffffcc}
+.frow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;margin-bottom:16px}
+.frow select{width:auto}
+.banner{background:var(--soft);border:1.5px dashed var(--pur2);border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,440px),1fr));gap:18px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 0 var(--line)}
+.ch{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.code{background:var(--c);color:#fff;font-weight:700;font-size:14px;border-radius:6px;padding:2px 8px;white-space:nowrap}
+.ch h3{font-size:18px;flex:1 1 10em}
+.pill{width:auto;min-height:36px;padding:4px 10px;border-radius:999px;font-size:14px;font-weight:700;border:0;color:#2a1d00}
+select.pill{cursor:pointer}
+.pill.s0{background:#ffd9df;color:#8a1024}.pill.s1{background:#ffeba3;color:#5b4500}.pill.s2{background:#c9f2da;color:#0f5a30}
+.meta{color:var(--sub);font-size:14px;margin:6px 0 10px}
+.smp{margin-left:8px;background:var(--soft);border-radius:6px;padding:1px 8px;color:var(--pur2);font-weight:700}
+.q{font-family:"Noto Serif TC","PMingLiU",serif;white-space:pre-wrap;overflow-wrap:anywhere;line-height:32px;background:repeating-linear-gradient(to bottom,transparent 0 31px,var(--rule) 31px 32px);padding-bottom:2px}
+.qimg{display:block;max-width:100%;max-height:340px;border-radius:8px;margin:8px 0;border:1px solid var(--line)}
+.qph{margin:8px 0;padding:14px;border:1.5px dashed var(--line);border-radius:8px;color:var(--sub);font-size:14px;text-align:center}
+details{margin-top:10px}
+summary{cursor:pointer;font-weight:700;color:var(--pur2);min-height:36px;display:flex;align-items:center}
+.r{display:grid;grid-template-columns:5.5em minmax(0,1fr);gap:8px;padding:6px 0;border-top:1px dashed var(--line)}
+.r>span{color:var(--sub);font-size:14px;padding-top:2px}
+.r.red .pre{color:var(--red);font-weight:700}
+.sim{background:var(--blue);border-radius:10px;padding:10px 12px;margin-top:12px}
+.sim .lab{font-size:14px;font-weight:700;color:var(--pur2);margin-bottom:4px}
+.sim .q{background:none;line-height:1.7}
+.cf{display:flex;gap:8px;justify-content:flex-end;margin-top:12px}
+.empty{color:var(--sub);padding:24px 0}
+@media(max-width:600px){.frow{grid-template-columns:minmax(0,1fr)}.frow select{width:100%}}
+</style>
+<main>
+<section class="view band" id="v-book">
+  <div class="in">
+    <div class="subj" id="f-subj" aria-label="科目"></div>
+    <div class="frow">
+      <input type="search" id="f-q" placeholder="搜尋題目、觀念、錯因" aria-label="搜尋">
+      <select id="f-st" aria-label="練習狀態">
+        <option value="all">全部狀態</option><option value="0">未練習</option><option value="1">原題已訂正</option><option value="2">類似題也會了</option><option value="todo">還沒學會（前兩種）</option>
+      </select>
+    </div>
+    <div class="banner" id="banner" hidden></div>
+    <div class="list" id="list"><p class="empty">讀取中…</p></div>
+  </div>
+</section>
+
+<style>
+.pgrid{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{background:var(--soft);border-radius:14px;padding:16px 18px}
+.panel h2{font-size:20px;margin-bottom:10px}
+.fld{display:block;margin-bottom:12px;font-weight:500}
+.fld>span{display:block;font-size:14px;color:var(--sub);margin-bottom:4px}
+.chk{display:flex;gap:10px;align-items:center;min-height:40px;font-weight:500}
+.chk input{width:22px;height:22px;min-height:0;flex:none}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{flex:1 1 auto}
+.seg input{position:absolute;opacity:0;width:1px;height:1px}
+.seg span{display:block;text-align:center;border:1.5px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;background:var(--card);font-size:15px}
+.seg input:checked+span{background:var(--pur);color:#fff;border-color:var(--pur)}
+.seg input:focus-visible+span{outline:3px solid var(--yel)}
+.pacts{display:grid;gap:8px;margin-top:6px}
+.paperwrap{background:#e9e4ef;border-radius:14px;padding:clamp(10px,2.5vw,28px);overflow-x:auto}
+:root[data-theme=dark] .paperwrap{background:#2a2235}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .paperwrap{background:#2a2235}}
+.sheet{background:#fff;color:#111;max-width:794px;margin-inline:auto;padding:clamp(18px,4vw,48px);border-radius:4px;box-shadow:0 2px 10px #0002;min-height:400px}
+@media(max-width:820px){.pgrid{grid-template-columns:minmax(0,1fr)}}
+@media print{.noprint,.tabs,.cover,#toast{display:none!important}body{background:#fff}.band{padding:0}.pgrid{display:block}.paperwrap{background:none;padding:0}.sheet{box-shadow:none;padding:0;max-width:none}}
+</style>
+<section class="view band" id="v-paper" hidden>
+  <div class="in pgrid">
+    <form class="panel noprint" id="pform">
+      <h2>出一份練習卷</h2>
+      <label class="fld"><span>科目</span><select id="pf-subj"></select></label>
+      <div class="fld"><span>題目</span>
+        <div class="seg" role="radiogroup" aria-label="題目">
+          <label><input type="radio" name="pk" value="orig" checked><span>原題</span></label>
+          <label><input type="radio" name="pk" value="sim"><span>類似題</span></label>
+          <label><input type="radio" name="pk" value="both"><span>兩者都出</span></label>
+        </div>
+      </div>
+      <label class="fld"><span>範圍</span>
+        <select id="pf-range"><option value="all">全部日期</option><option value="7">最近 7 天</option><option value="14">最近 14 天</option><option value="30">最近 30 天</option><option value="custom">自訂日期</option></select>
+      </label>
+      <div id="pf-custom" class="fld" hidden>
+        <label class="fld"><span>從</span><input type="date" id="pf-from"></label>
+        <label class="fld"><span>到</span><input type="date" id="pf-to"></label>
+      </div>
+      <label class="chk"><input type="checkbox" id="pf-todo" checked>只出還沒學會的題目</label>
+      <label class="chk"><input type="checkbox" id="pf-key" checked>最後附答案與解析</label>
+      <label class="fld"><span>卷名（可不填）</span><input id="pf-title" placeholder="自動命名"></label>
+      <div class="pacts">
+        <button class="btn pri" type="button" id="pf-print">列印／存成 PDF</button>
+        <button class="btn" type="button" id="pf-dl">下載試卷檔（可列印）</button>
+        <button class="btn" type="button" id="pf-copy">複製題目文字</button>
+      </div>
+      <p class="hint" id="pf-hint">每週出一次「最近 7 天」；考前選「全部日期」並勾「只出還沒學會的」。</p>
+    </form>
+    <div class="paperwrap"><div class="sheet" id="paper"></div></div>
+  </div>
+</section>
+
+<style>
+.find{font-size:clamp(24px,3.4vw,34px);font-weight:900;margin-bottom:6px}
+.adv{color:var(--sub);margin:0 0 20px;max-width:46em}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:20px}
+.br{display:grid;grid-template-columns:4.5em minmax(0,1fr) 3.2em;gap:10px;align-items:center;margin:10px 0;font-size:15px}
+.br .bar{height:18px;border-radius:6px;background:var(--line);display:flex;overflow:hidden}
+.br .bar span{height:100%}
+.br .v{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.br .cb{background:var(--pur2)}
+.br .cb.top{background:var(--red)}
+</style>
+<section class="view band" id="v-stats" hidden>
+  <div class="in">
+    <h2 class="find" id="s-find">還沒有資料</h2>
+    <p class="adv" id="s-adv"></p>
+    <div class="sgrid">
+      <div class="panel"><h2>錯因類型</h2><div id="s-cause"></div></div>
+      <div class="panel"><h2>各科錯題與進度</h2><div id="s-subj"></div><div class="leg" style="color:var(--sub)"><span><i class="s0" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px"></i>未練習</span><span><i class="s1" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px"></i>原題已訂正</span><span><i class="s2" style="display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px"></i>類似題也會了</span></div></div>
+    </div>
+    <div class="panel" id="s-ai" style="margin-top:20px">
+      <h2>AI 學習建議</h2>
+      <p class="hint" id="s-aihint"></p>
+      <div class="row" id="s-aibtns"></div>
+      <div class="pre" id="s-aiout" style="margin-top:12px"></div>
+    </div>
+  </div>
+</section>
+
+<style>
+.bgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:20px}
+.bgrid .panel p{margin:0 0 10px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.steps{margin:0;padding-left:1.4em}.steps li{margin-bottom:8px}
+.file{position:relative;overflow:hidden}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;min-height:0}
+</style>
+<section class="view band" id="v-backup" hidden>
+  <div class="in bgrid">
+    <div class="panel">
+      <h2>資料存在哪裡</h2>
+      <p id="b-where">讀取中…</p>
+      <div class="row" id="b-drive" hidden></div>
+      <div class="banner" id="b-migrate" hidden></div>
+      <div class="row">
+        <button class="btn" type="button" id="b-export">匯出備份</button>
+        <span class="btn file">匯入備份<input type="file" id="b-import" accept=".json,application/json" aria-label="匯入備份"></span>
+        <button class="btn danger" type="button" id="b-clear">清空全部錯題</button>
+      </div>
+      <p class="hint">備份是一個 .json 檔，換手機、換電腦時匯入就能接著用。匯入會合併，不會刪掉現有的題目。</p>
+    </div>
+    <div class="panel">
+      <h2>練習卷上的資料</h2>
+      <label class="fld"><span>姓名（可不填）</span><input id="st-name" autocomplete="off"></label>
+      <label class="fld"><span>年級或學期</span><input id="st-grade" placeholder="例：國一上"></label>
+      <p class="hint">只存在這台裝置，用來印在練習卷卷頭，也讓 AI 用適合的程度寫解析。</p>
+    </div>
+    <div class="panel">
+      <h2>怎麼用最有效</h2>
+      <ol class="steps">
+        <li><b>當天記：</b>考卷發回來就拍照或手動新增，別讓錯題堆到考前。</li>
+        <li><b>寫錯因：</b>一句話說清楚為什麼錯，比抄答案重要。</li>
+        <li><b>做類似題：</b>原題訂正後，類似題也做對，才把狀態改成「類似題也會了」。</li>
+        <li><b>每週出卷：</b>週末出「最近 7 天」，考前出「全部」只練還沒學會的。</li>
+      </ol>
+      <p class="hint">拍照前可以先遮住姓名、座號。</p>
+    </div>
+  </div>
+</section>
+</main>
+
+<style>
+.ov{position:fixed;inset:0;background:#120a1acc;z-index:20;display:flex;align-items:flex-start;justify-content:center;padding:max(3vh,12px) 12px;overflow-y:auto}
+.dlg{background:var(--bg);color:var(--ink);border-radius:16px;width:min(760px,100%);padding:clamp(16px,3vw,28px);box-shadow:0 10px 40px #0006}
+.dlg h2{font-size:24px;margin-bottom:14px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 14px}
+.g2 .full{grid-column:1/-1}
+.dact{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px;position:sticky;bottom:-1px;background:var(--bg);padding-top:10px}
+.aibar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:10px 12px;margin-bottom:14px}
+.aibar .hint{margin:0;flex:1 1 14em}
+.prev{max-width:100%;max-height:220px;border-radius:8px;display:block;margin:6px 0;border:1px solid var(--line)}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}.thumbs img{height:84px;border-radius:6px;border:1px solid var(--line)}
+.review{display:grid;gap:8px;margin-top:10px}
+.rv{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;background:var(--soft);border-radius:10px;padding:10px 12px;cursor:pointer}
+.rv input{width:22px;height:22px;min-height:0;margin-top:3px}
+.rv .rq{display:block;color:var(--sub);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.rv em{display:block;color:var(--red);font-size:14px;font-style:normal}
+.sumbox{border:1.5px solid var(--grn);border-radius:12px;padding:12px 14px;margin-top:12px;background:var(--soft)}
+.sumbox b{display:block;margin-bottom:4px}
+.msg{min-height:1.6em;color:var(--sub);font-size:15px;margin:10px 0 0}.msg.err{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:#1f1a29;color:#fff;border-radius:10px;padding:10px 16px;z-index:30;max-width:calc(100% - 32px);font-size:15px;box-shadow:0 4px 16px #0005}
+#toast.err{background:#9b1028}
+@media(max-width:600px){.g2{grid-template-columns:minmax(0,1fr)}}
+</style>
+
+<div class="ov" id="dlg-edit" hidden>
+  <form class="dlg" id="e-form" role="dialog" aria-modal="true" aria-labelledby="e-h">
+    <h2 id="e-h">新增錯題</h2>
+    <div class="aibar"><p class="hint" id="e-aihint">先填原題、正確答案和你的答案，再請 AI 幫你寫錯因、解析和類似題。</p><button class="btn sm" type="button" id="e-ai">請 AI 幫忙</button></div>
+    <div class="g2">
+      <label class="fld"><span>科目</span><select id="e-subject"></select></label>
+      <label class="fld"><span>日期</span><input type="date" id="e-date"></label>
+      <label class="fld"><span>來源（考卷與題號）</span><input id="e-source" placeholder="例：第二次段考 第 8 題"></label>
+      <label class="fld"><span>觀念（一句話）</span><input id="e-title" placeholder="例：減號後的括號要變號"></label>
+      <label class="fld full"><span>原題（題目與選項）</span><textarea id="e-origQ" rows="4"></textarea></label>
+      <div class="fld full"><span>題目圖片（有圖的題目可附上）</span>
+        <input type="file" id="e-file" accept="image/*" aria-label="題目圖片">
+        <img class="prev" id="e-prev" alt="題目圖片預覽" hidden>
+        <p class="hint" id="e-imgnote" hidden>這題的圖片存在雲端硬碟，同步後會顯示。</p>
+        <button class="btn sm" type="button" id="e-rmimg" hidden>移除圖片</button>
+      </div>
+      <label class="fld"><span>正確答案</span><textarea id="e-origA" rows="2"></textarea></label>
+      <label class="fld"><span>我的答案</span><textarea id="e-myAns" rows="2"></textarea></label>
+      <label class="fld"><span>錯因類型</span><select id="e-causeType"></select></label>
+      <label class="fld"><span>練習狀態</span><select id="e-status"><option value="0">未練習</option><option value="1">原題已訂正</option><option value="2">類似題也會了</option></select></label>
+      <label class="fld full"><span>錯在哪裡（一句話）</span><textarea id="e-cause" rows="2"></textarea></label>
+      <label class="fld full"><span>下次注意（給自己的提醒）</span><textarea id="e-tip" rows="2"></textarea></label>
+      <label class="fld full"><span>解析</span><textarea id="e-explain" rows="4"></textarea></label>
+      <label class="fld full"><span>類似題</span><textarea id="e-simQ" rows="3"></textarea></label>
+      <label class="fld full"><span>類似題答案</span><textarea id="e-simA" rows="2"></textarea></label>
+    </div>
+    <p class="msg" id="e-msg" role="status"></p>
+    <div class="dact"><button class="btn" type="button" data-close>取消</button><button class="btn pri" type="submit" id="e-save">儲存</button></div>
+  </form>
+</div>
+
+<div class="ov" id="dlg-ai" hidden>
+  <div class="dlg" role="dialog" aria-modal="true" aria-labelledby="a-h">
+    <h2 id="a-h">拍照新增錯題</h2>
+    <div class="g2" id="a-meta">
+      <label class="fld"><span>科目</span><select id="a-subject"></select></label>
+      <label class="fld"><span>日期</span><input type="date" id="a-date"></label>
+      <div class="fld full"><span>這份考卷</span>
+        <div class="seg" role="radiogroup" aria-label="這份考卷">
+          <label><input type="radio" name="am" value="graded" checked><span>老師已經批改</span></label>
+          <label><input type="radio" name="am" value="grade"><span>還沒批改，請 AI 批改</span></label>
+        </div>
+      </div>
+      <label class="fld full"><span>補充說明（可不填）</span><input id="a-note" placeholder="例：第 6、10 題錯；紅筆是老師訂正的答案"></label>
+    </div>
+    <div id="a-photos">
+      <div class="fld"><span>考卷照片（可以一次選很多張，最多 40 張）</span>
+        <div class="row"><span class="btn file pri">選照片<input type="file" id="a-files" accept="image/*" multiple aria-label="選考卷照片"></span><button class="btn" type="button" id="a-clear" hidden>清除照片</button></div>
+      </div>
+      <div class="thumbs" id="a-thumbs"></div>
+      <p class="hint" id="a-count"></p>
+      <p class="hint" id="a-fignote" hidden>提醒：一次超過 10 張照片時，題目的附圖不會自動配上；需要附圖的題目，請存好後在「編輯」裡補上。</p>
+    </div>
+    <div id="a-direct">
+      <p class="hint">Claude 會每 4 張一批，找出錯題並整理成原題、正確答案、錯因、解析、下次注意和類似題，最後給整體建議。存檔前可以逐題取消勾選。<button class="btn sm" type="button" id="a-switch">改用其他 AI</button></p>
+    </div>
+    <div id="a-manual">
+      <ol class="steps" id="a-steps"></ol>
+      <div class="row">
+        <button class="btn pri" type="button" id="a-share" hidden>分享照片和提示詞到 AI App</button>
+        <button class="btn" type="button" id="a-copy">複製提示詞</button>
+      </div>
+      <div class="row">
+        <a class="btn sm" data-open href="https://gemini.google.com/app" target="_blank" rel="noopener">開啟 Gemini</a>
+        <a class="btn sm" data-open href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a>
+        <a class="btn sm" data-open href="https://claude.ai/new" target="_blank" rel="noopener">開啟 Claude</a>
+      </div>
+      <details><summary>看提示詞內容</summary><textarea id="a-prompt" rows="6" readonly aria-label="提示詞"></textarea></details>
+      <label class="fld" style="margin-top:12px"><span>貼上 AI 的整段回覆</span><textarea id="a-in" rows="5"></textarea></label>
+      <div class="row"><button class="btn" type="button" id="a-parse">讀取 AI 回覆</button></div>
+    </div>
+    <div class="sumbox" id="a-sum" hidden></div>
+    <div class="review" id="a-review"></div>
+    <p class="msg" id="a-msg" role="status"></p>
+    <div class="dact">
+      <button class="btn" type="button" data-close>取消</button>
+      <button class="btn" type="button" id="a-stop" hidden>停止</button>
+      <button class="btn pri" type="button" id="a-go">開始整理</button>
+      <button class="btn pri" type="button" id="a-save" hidden>儲存勾選的題目</button>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="dlg-ok" hidden>
+  <div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="c-h" style="width:min(440px,100%)">
+    <h2 id="c-h">確定嗎？</h2>
+    <p id="c-p"></p>
+    <div class="dact"><button class="btn" type="button" data-close>取消</button><button class="btn danger" type="button" id="c-yes">確定</button></div>
+  </div>
+</div>
+<div id="toast" role="status" hidden></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const SUBJ = [["國文", "國", "#c81e3a"], ["英文", "英", "#6a2c91"], ["數學", "數", "#b88a00"], ["自然", "自", "#1b8a4b"], ["地理", "地", "#1f7a8c"], ["歷史", "歷", "#a3473a"], ["公民", "公", "#8a5cc2"], ["其他", "其", "#6b6578"]];
+const SUB = {}; SUBJ.forEach(([n, s, c]) => { SUB[n] = { s, c }; });
+const NAMES = SUBJ.map(s => s[0]);
+const STATUS = ["未練習", "原題已訂正", "類似題也會了"];
+const CAUSES = ["觀念不懂", "粗心計算", "看錯題目", "漏答漏選", "記不熟", "圖表判讀", "寫法格式", "其他"];
+const ADVICE = {
+  "觀念不懂": "回課本把這個觀念重讀一次，弄懂後馬上做類似題確認。",
+  "粗心計算": "寫完再驗算一次，特別注意正負號、去括號和進位。",
+  "看錯題目": "作答前先圈出關鍵字，例如「錯誤」「最適合」「可能」「不是」。",
+  "漏答漏選": "題目問「哪些」「可能」時，把每個選項或每種情況都檢查完再作答。",
+  "記不熟": "做成小卡片，每天花 5 分鐘複習，考前再看一次錯題本。",
+  "圖表判讀": "先看圖的標題、單位、圖例和方位，再看數字和細節。",
+  "寫法格式": "注意題目要求的寫法，例如標準分解式、單位、複數、要不要寫過程。",
+  "其他": "把卡住的地方寫下來，找老師或同學討論。",
+  "未分類": "幫每一題選一個錯因類型，就能看出自己最常在哪裡失分。"
+};
+const pad = n => String(n).padStart(2, "0");
+const fmt = d => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
+const today = () => fmt(new Date());
+const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return fmt(d); };
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const safeImg = s => typeof s === "string" && /^data:image\/(png|jpe?g|webp|gif);base64,/.test(s);
+
+const SAMPLE = [
+  { id: "s1", subject: "數學", order: 1, date: daysAgo(2), source: "範例：段考計算題", title: "減號後的括號要變號", origQ: "計算：5/6 − (1/4 ＋ 2/3)", origA: "−1/12", myAns: "5/4（去括號時寫成 5/6 − 1/4 ＋ 2/3）", causeType: "粗心計算", cause: "括號前面是減號，拆開時只有第一項變號。", tip: "減號後面接括號，拆括號時每一項都要變號。", explain: "減號後面的括號拆開，裡面每一項都要變號：\n5/6 − 1/4 − 2/3\n通分成十二分之幾：10/12 − 3/12 − 8/12 ＝ −1/12。", simQ: "計算：7/10 − (1/2 ＋ 3/5)", simA: "−2/5。7/10 − 5/10 − 6/10 ＝ −4/10 ＝ −2/5。", status: 1 },
+  { id: "s2", subject: "英文", order: 1, date: daysAgo(3), source: "範例：閱讀測驗", title: "代名詞 it 指什麼", origQ: "Mia bought a new umbrella yesterday. She left it on the bus this morning, so she is looking for it now.\nWhat does the second \"it\" mean?\n(A) The bus　(B) The new umbrella　(C) This morning　(D) Mia", origA: "(B)", myAns: "(A)", causeType: "看錯題目", cause: "只找最近的名詞，沒有把選項代回句子檢查。", tip: "代名詞要往前找，把可能的名詞代回句子檢查。", explain: "it 是 looking for 的受詞，要找「會被找」的東西。\n把選項代回去：looking for the new umbrella 才通順。", simQ: "Tom has a red kite. He flies it in the park every Sunday.\nWhat does \"it\" mean?\n(A) The park　(B) Sunday　(C) The red kite　(D) Tom", simA: "(C)。flies 的受詞是風箏。", status: 0 },
+  { id: "s3", subject: "自然", order: 1, date: daysAgo(5), source: "範例：小考選擇題", title: "膽囊不是消化腺", origQ: "下列哪一組器官都屬於消化腺？\n(A)唾腺、肝臟、胰臟　(B)胃、小腸、大腸\n(C)膽囊、肝臟、胰臟　(D)食道、胃、小腸", origA: "(A)", myAns: "(C)", causeType: "觀念不懂", cause: "以為膽囊會分泌膽汁；其實膽汁是肝臟分泌，膽囊只負責儲存。", tip: "消化腺要會分泌消化液；膽囊只負責儲存，不是腺體。", explain: "消化腺會分泌消化液，但食物不經過：唾腺、肝臟、胰臟。\n膽囊只儲存、濃縮膽汁，不算消化腺。\n胃、小腸、大腸、食道是食物會經過的消化道。", simQ: "關於膽汁的敘述，何者正確？\n(A)由膽囊製造　(B)含有分解脂質的酵素\n(C)由肝臟製造，可以乳化脂肪　(D)在胃中作用", simA: "(C)。膽汁由肝臟製造、儲存在膽囊，不含酵素，在小腸乳化脂肪。", status: 2 },
+  { id: "s4", subject: "地理", order: 1, date: daysAgo(6), source: "範例：段考選擇題", title: "珊瑚礁分布在低緯度", origQ: "若只從緯度判斷，哪一座島嶼最可能有珊瑚礁海岸？\n(A)北緯 65°　(B)北緯 45°　(C)北緯 30°　(D)北緯 10°", origA: "(D)", myAns: "(C)", causeType: "記不熟", cause: "記得珊瑚礁要溫暖，但沒想到緯度越低越溫暖。", tip: "珊瑚礁＝溫暖清澈的淺海＝低緯度。", explain: "造礁珊瑚需要溫暖（約 20°C 以上）、清澈、陽光充足的淺海，主要在熱帶和副熱帶。\n緯度越低越溫暖，北緯 10° 最適合。", simQ: "下列哪個地方最可能看到大片珊瑚礁？\n(A)北緯 60° 的海岸　(B)北緯 15° 的熱帶島嶼\n(C)南緯 50° 的海岸　(D)北緯 40° 的海岸", simA: "(B)。珊瑚礁分布在低緯度的溫暖海域。", status: 0 }
+].map(x => Object.assign({ sample: true, img: "", created: 0 }, x));
+
+let items = [], loaded = false, source = "local", env = "web";
+let cloudCol = null, sampleFn = null, canImg = false, downloads = null, localSnapshot = [];
+const cur = { subj: "全部", st: "all", q: "" };
+let view = "book";
+
+let settings = { name: "", grade: "" };
+try { Object.assign(settings, JSON.parse(localStorage.getItem("ctb-pub-settings") || "{}")); } catch (e) {}
+const saveSettings = () => { try { localStorage.setItem("ctb-pub-settings", JSON.stringify(settings)); } catch (e) {} };
+
+function normalize(x) {
+  const it = {};
+  it.id = String(x.id || newId());
+  it.subject = SUB[x.subject] ? x.subject : "其他";
+  ["date", "source", "title", "origQ", "origA", "myAns", "causeType", "cause", "tip", "explain", "simQ", "simA"].forEach(k => { it[k] = x[k] == null ? "" : String(x[k]); });
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(it.date)) it.date = today();
+  if (it.causeType && CAUSES.indexOf(it.causeType) < 0) it.causeType = "其他";
+  const st = Number(x.status); it.status = st === 1 || st === 2 ? st : 0;
+  it.order = Math.max(0, parseInt(x.order, 10) || 0);
+  it.img = safeImg(x.img) ? x.img : "";
+  it.imgId = /^[\w-]{10,}$/.test(String(x.imgId || "")) ? String(x.imgId) : "";
+  it.created = Number(x.created) || Date.now();
+  it.updated = Number(x.updated) || it.created;
+  return it;
+}
+const stripImg = it => { const o = Object.assign({}, it); delete o.img; return o; };
+const hhmm = t => { const d = new Date(t || Date.now()); return pad(d.getHours()) + ":" + pad(d.getMinutes()); };
+function blobToData(b) { return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); }); }
+const code = it => (SUB[it.subject] || SUB["其他"]).s + "-" + (it.order || "?");
+const nextOrder = (subj, list) => (list || items).filter(i => i.subject === subj).reduce((m, i) => Math.max(m, i.order || 0), 0) + 1;
+const showingSample = () => loaded && items.length === 0;
+const visible = () => showingSample() ? SAMPLE : items;
+
+/* ---------- storage ---------- */
+const Local = {
+  mode: "memory", idb: null, mem: [],
+  open() {
+    return new Promise(res => {
+      try {
+        const r = indexedDB.open("ctb-public", 1);
+        r.onupgradeneeded = () => r.result.createObjectStore("items", { keyPath: "id" });
+        r.onsuccess = () => { this.idb = r.result; this.mode = "idb"; res(); };
+        r.onerror = () => { this.tryLS(); res(); };
+      } catch (e) { this.tryLS(); res(); }
+    });
+  },
+  tryLS() { try { localStorage.setItem("ctb-pub-t", "1"); localStorage.removeItem("ctb-pub-t"); this.mode = "ls"; } catch (e) { this.mode = "memory"; } },
+  all() {
+    if (this.mode === "idb") return new Promise(res => { try { const q = this.idb.transaction("items").objectStore("items").getAll(); q.onsuccess = () => res(q.result || []); q.onerror = () => res([]); } catch (e) { res([]); } });
+    if (this.mode === "ls") { try { return Promise.resolve(JSON.parse(localStorage.getItem("ctb-pub-items") || "[]")); } catch (e) { return Promise.resolve([]); } }
+    return Promise.resolve(this.mem.slice());
+  },
+  write(fn) {
+    if (this.mode === "idb") return new Promise((res, rej) => { try { const t = this.idb.transaction("items", "readwrite"); fn(t.objectStore("items")); t.oncomplete = () => res(); t.onerror = () => rej(t.error); } catch (e) { rej(e); } });
+    return this.all().then(arr => {
+      const map = new Map(arr.map(i => [i.id, i]));
+      fn({ put: it => map.set(it.id, it), delete: id => map.delete(id) });
+      const out = Array.from(map.values());
+      if (this.mode === "ls") localStorage.setItem("ctb-pub-items", JSON.stringify(out)); else this.mem = out;
+    });
+  },
+  put(list) { return list.length ? this.write(s => list.forEach(it => s.put(it))) : Promise.resolve(); },
+  del(ids) { return ids.length ? this.write(s => ids.forEach(id => s.delete(id))) : Promise.resolve(); },
+  clear() {
+    if (this.mode === "idb") return new Promise((res, rej) => { try { const t = this.idb.transaction("items", "readwrite"); t.objectStore("items").clear(); t.oncomplete = () => res(); t.onerror = () => rej(t.error); } catch (e) { rej(e); } });
+    if (this.mode === "ls") { try { localStorage.removeItem("ctb-pub-items"); } catch (e) {} } else this.mem = [];
+    return Promise.resolve();
+  }
+};
+
+async function putItems(list, keepTime) {
+  const now = Date.now();
+  list = list.map(x => normalize(keepTime ? x : Object.assign({}, x, { updated: now })));
+  if (source === "cloud" && cloudCol) {
+    for (const it of list) {
+      const data = Object.assign({}, it); delete data.id;
+      try { await cloudCol.doc(it.id).set(data); }
+      catch (e) { toast("雲端存檔失敗，這題先存在這台裝置。", true); await Local.put([it]); }
+    }
+  } else {
+    try { await Local.put(list); } catch (e) { toast("存檔失敗，請匯出備份後重新整理頁面。", true); }
+    items = (await Local.all()).map(normalize); loaded = true; render();
+    if (Drive.linked()) Drive.dirty();
+  }
+}
+async function delItems(ids) {
+  if (source === "cloud" && cloudCol) {
+    for (const id of ids) { try { await cloudCol.doc(id).delete(); } catch (e) { toast("刪除失敗，請稍後再試。", true); return; } }
+  } else {
+    const gone = items.filter(i => ids.indexOf(i.id) >= 0);
+    await Local.del(ids); items = (await Local.all()).map(normalize); render();
+    if (Drive.linked()) {
+      meta.removed = meta.removed.concat(ids).slice(-3000);
+      gone.forEach(g => { if (g.imgId) meta.trash.push(g.imgId); });
+      saveMeta(); Drive.dirty();
+    }
+  }
+}
+
+/* ---------- Google 雲端硬碟同步（只用 drive.file 權限：只看得到這個網頁自己建立的檔案） ---------- */
+const CLIENT_ID = ((document.querySelector('meta[name="google-client-id"]') || {}).content || "").trim();
+const DRIVE_ON = /\.apps\.googleusercontent\.com$/.test(CLIENT_ID) && !window.claude;
+const SCOPE = "https://www.googleapis.com/auth/drive.file";
+const FOLDER = "錯題本小幫手", DATAFILE = "錯題本資料.json";
+const freshMeta = () => ({ owner: "", ownerName: "", folderId: "", fileId: "", remoteModified: "", dirty: false, syncedAt: 0, removed: [], trash: [] });
+let meta = freshMeta();
+try { Object.assign(meta, JSON.parse(localStorage.getItem("ctb-pub-meta") || "{}")); } catch (e) {}
+if (!Array.isArray(meta.removed)) meta.removed = [];
+if (!Array.isArray(meta.trash)) meta.trash = [];
+const saveMeta = () => { try { localStorage.setItem("ctb-pub-meta", JSON.stringify(meta)); } catch (e) {} };
+
+function mergeItems(local, remote, removed) {
+  const m = new Map();
+  remote.forEach(r => m.set(r.id, r));
+  local.forEach(l => {
+    const r = m.get(l.id);
+    if (!r || (l.updated || 0) >= (r.updated || 0)) m.set(l.id, l);
+    else m.set(l.id, Object.assign({}, r, { img: r.imgId && r.imgId === l.imgId ? l.img : "" }));
+  });
+  return Array.from(m.values()).filter(i => !removed.has(i.id));
+}
+const sig = list => list.map(i => i.id + ":" + (i.updated || 0) + ":" + (i.imgId || "")).sort().join("|");
+
+const Drive = {
+  ready: false, client: null, token: "", exp: 0, waiter: null, state: "off", err: "",
+  busy: false, again: false, timer: 0, seq: 0, loading: new Set(),
+  linked() { return DRIVE_ON && !!meta.owner; },
+  has() { return !!this.token && Date.now() < this.exp; },
+  setState(s, e) { this.state = s; this.err = e && e.message ? String(e.message) : ""; renderSync(); if (view === "backup") renderBackup(); },
+  init() {
+    if (!DRIVE_ON || location.protocol === "file:") { renderSync(); return; }
+    this.state = meta.owner ? "auth" : "off";
+    const s = document.createElement("script");
+    s.src = "https://accounts.google.com/gsi/client"; s.async = true;
+    s.onload = () => {
+      try {
+        this.client = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: r => this.onToken(r), error_callback: e => this.onTokenErr(e) });
+        this.ready = true;
+      } catch (e) { this.ready = false; }
+      renderSync();
+    };
+    s.onerror = () => { this.ready = false; this.setState(meta.owner ? "error" : "off", { message: "Google 登入元件載入失敗" }); };
+    document.head.appendChild(s);
+    renderSync();
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && this.linked() && this.has()) this.sync(); });
+  },
+  request() {
+    return new Promise((res, rej) => {
+      if (!this.client) { rej({ code: "noclient" }); return; }
+      this.waiter = { res, rej };
+      const o = { prompt: "" }; if (meta.owner) o.login_hint = meta.owner;
+      try { this.client.requestAccessToken(o); } catch (e) { this.waiter = null; rej({ code: "popup_failed_to_open" }); }
+    });
+  },
+  onToken(r) {
+    const w = this.waiter; this.waiter = null;
+    if (!r || r.error) { if (w) w.rej({ code: (r && r.error) || "access_denied" }); return; }
+    let ok = true; try { ok = google.accounts.oauth2.hasGrantedAllScopes(r, SCOPE); } catch (e) {}
+    if (!ok) { if (w) w.rej({ code: "scope" }); return; }
+    this.token = r.access_token; this.exp = Date.now() + (Number(r.expires_in) || 3600) * 1000 - 120000;
+    if (w) w.res();
+  },
+  onTokenErr(e) { const w = this.waiter; this.waiter = null; if (w) w.rej({ code: (e && e.type) || "popup_closed" }); },
+  async api(path, opts) {
+    if (!this.has()) throw { code: "auth" };
+    opts = opts || {};
+    const h = Object.assign({ Authorization: "Bearer " + this.token }, opts.headers || {});
+    let r;
+    try { r = await fetch("https://www.googleapis.com/" + path, Object.assign({}, opts, { headers: h })); }
+    catch (e) { throw { code: "network", message: "連不上 Google，請檢查網路" }; }
+    if (r.status === 401) { this.token = ""; throw { code: "auth" }; }
+    if (r.status === 404) throw { code: "notfound" };
+    if (!r.ok) { let m = ""; try { m = (await r.json()).error.message; } catch (e) {} throw { code: "http", message: m || "錯誤 " + r.status }; }
+    return r;
+  },
+  async json(path, opts) { return (await this.api(path, opts)).json(); },
+  find(q) { return this.json("drive/v3/files?spaces=drive&fields=files(id,name)&q=" + encodeURIComponent(q + " and trashed=false")).then(l => (l.files && l.files[0]) || null); },
+  upload(id, md, blob) {
+    const fd = new FormData();
+    fd.append("metadata", new Blob([JSON.stringify(md || {})], { type: "application/json" }));
+    fd.append("file", blob);
+    return this.json("upload/drive/v3/files" + (id ? "/" + id : "") + "?uploadType=multipart&fields=id,modifiedTime", { method: id ? "PATCH" : "POST", body: fd });
+  },
+  payload(list) { return { app: "錯題本小幫手", version: 2, saved: new Date().toISOString(), removed: meta.removed.slice(-3000), items: list.map(stripImg) }; },
+  async ensure() {
+    if (meta.fileId) return;
+    if (!meta.folderId) {
+      const f = await this.find(`name='${FOLDER}' and mimeType='application/vnd.google-apps.folder'`);
+      meta.folderId = f ? f.id : (await this.json("drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: FOLDER, mimeType: "application/vnd.google-apps.folder" }) })).id;
+    }
+    const d = await this.find(`name='${DATAFILE}' and '${meta.folderId}' in parents`);
+    meta.fileId = d ? d.id : (await this.upload(null, { name: DATAFILE, parents: [meta.folderId], mimeType: "application/json" }, new Blob([JSON.stringify(this.payload([]))], { type: "application/json" }))).id;
+    meta.remoteModified = ""; saveMeta();
+  },
+  dirty() {
+    this.seq++; meta.dirty = true; saveMeta();
+    if (this.has()) { clearTimeout(this.timer); this.timer = setTimeout(() => this.sync(), 1200); this.setState("pending"); }
+    else this.setState("auth");
+  },
+  async sync() {
+    if (!this.linked()) return;
+    if (this.busy) { this.again = true; return; }
+    if (!this.has()) { this.setState("auth"); return; }
+    this.busy = true; clearTimeout(this.timer); this.setState("syncing");
+    const seq0 = this.seq;
+    try {
+      let m = null;
+      for (let pass = 0; pass < 2 && !m; pass++) {
+        await this.ensure();
+        try { m = await this.json("drive/v3/files/" + meta.fileId + "?fields=modifiedTime,trashed"); if (m.trashed) throw { code: "notfound" }; }
+        catch (e) { if (e.code !== "notfound" || pass) throw e; m = null; meta.fileId = ""; meta.folderId = ""; saveMeta(); }
+      }
+      for (const it of (await Local.all()).map(normalize).filter(i => i.img && !i.imgId)) {
+        const blob = await (await fetch(it.img)).blob();
+        const f = await this.upload(null, { name: code(it) + ".jpg", parents: [meta.folderId], mimeType: blob.type || "image/jpeg" }, blob);
+        it.imgId = f.id; await Local.put([it]);
+      }
+      if (meta.trash.length) {
+        const t = meta.trash.slice();
+        for (const id of t) { try { await this.json("drive/v3/files/" + id + "?fields=id", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ trashed: true }) }); } catch (e) { if (e.code === "auth") throw e; } }
+        meta.trash = meta.trash.filter(x => t.indexOf(x) < 0); saveMeta();
+      }
+      const local = (await Local.all()).map(normalize);
+      let list = local, push = meta.dirty;
+      if (m.modifiedTime !== meta.remoteModified) {
+        let remote = {}; try { remote = JSON.parse(await (await this.api("drive/v3/files/" + meta.fileId + "?alt=media")).text()) || {}; } catch (e) { if (e && e.code) throw e; }
+        const rem = Array.isArray(remote.removed) ? remote.removed.map(String) : [];
+        const before = meta.removed.length;
+        meta.removed = Array.from(new Set(meta.removed.concat(rem))).slice(-3000);
+        const ritems = (Array.isArray(remote.items) ? remote.items : []).filter(x => x && typeof x === "object" && x.id).map(normalize);
+        list = mergeItems(local, ritems, new Set(meta.removed));
+        if (sig(list) !== sig(ritems) || rem.length !== meta.removed.length) push = true;
+        const lmap = new Map(local.map(i => [i.id, i])), keep = new Set(list.map(i => i.id));
+        await Local.put(list.filter(i => { const l = lmap.get(i.id); return !l || l.updated !== i.updated || l.imgId !== i.imgId; }));
+        await Local.del(local.filter(i => !keep.has(i.id)).map(i => i.id));
+        meta.remoteModified = m.modifiedTime;
+        if (meta.removed.length !== before) push = true;
+      }
+      if (push) { const r = await this.json("upload/drive/v3/files/" + meta.fileId + "?uploadType=media&fields=id,modifiedTime", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(this.payload(list)) }); meta.remoteModified = r.modifiedTime; }
+      if (this.seq === seq0) meta.dirty = false; else this.again = true;
+      meta.syncedAt = Date.now(); saveMeta();
+      items = (await Local.all()).map(normalize); loaded = true;
+      this.busy = false; this.setState(meta.dirty ? "pending" : "synced"); render(); this.hydrate();
+    } catch (e) {
+      this.busy = false;
+      this.setState(e && e.code === "auth" ? "auth" : "error", e);
+    }
+    if (this.again) { this.again = false; if (this.has()) setTimeout(() => this.sync(), 300); }
+  },
+  async hydrate(only, wait) {
+    if (!this.has()) return;
+    const need = (only || items).filter(i => i.imgId && !i.img && !this.loading.has(i.imgId));
+    let n = 0;
+    for (const it of need) {
+      this.loading.add(it.imgId);
+      try {
+        const d = await blobToData(await (await this.api("drive/v3/files/" + it.imgId + "?alt=media")).blob());
+        const cur = items.find(x => x.id === it.id);
+        if (cur && cur.imgId === it.imgId) {
+          cur.img = d; await Local.put([cur]); n++;
+          document.querySelectorAll('[data-imgph="' + it.imgId + '"]').forEach(el => { const im = new Image(); im.className = "qimg"; im.alt = "題目圖片"; im.src = d; el.replaceWith(im); });
+        }
+      } catch (e) { if (e && e.code === "auth") { this.loading.delete(it.imgId); this.setState("auth"); break; } }
+    }
+    if (n && view === "paper" && !wait) renderPaper();
+  }
+};
+const authMsg = e => {
+  const c = e && e.code;
+  if (c === "popup_failed_to_open") return "瀏覽器擋住了 Google 登入視窗，請允許這個網站開啟彈出式視窗後再按一次。";
+  if (c === "popup_closed") return "登入視窗關掉了，沒有連結。需要時再按一次。";
+  if (c === "scope") return "要勾選允許存取「這個應用程式使用的雲端硬碟檔案」，錯題才能存進去。請再按一次連結。";
+  if (c === "noclient") return "Google 登入元件還在載入，請過幾秒再按一次。";
+  return "沒有連結成功。學校帳號若顯示「已封鎖存取權」，需要學校管理員開放，可先改用個人 Google 帳號。";
+};
+function connectDrive() {
+  Drive.request().then(async () => {
+    const a = await Drive.json("drive/v3/about?fields=user(emailAddress,displayName)");
+    const email = (a.user && a.user.emailAddress) || "（未知帳號）";
+    const go = async clear => {
+      if (clear) { await Local.clear(); meta = freshMeta(); items = []; }
+      const first = !meta.owner, n = first ? items.length : 0;
+      meta.owner = email; meta.ownerName = (a.user && a.user.displayName) || "";
+      if (n) meta.dirty = true;
+      saveMeta();
+      await Drive.sync();
+      if (Drive.state === "synced" && first) toast(n ? `已連結，並把這台裝置上的 ${n} 題存進雲端硬碟。` : "已連結 Google 雲端硬碟。");
+    };
+    if (meta.owner && meta.owner !== email) {
+      askOk("改用另一個帳號？", `這台裝置上是 ${meta.owner} 的錯題。改用 ${email} 會先清掉這台裝置上的資料，${meta.owner} 雲端硬碟裡的資料不受影響。` + (meta.dirty ? "還沒同步的變更會遺失。" : ""), "改用新帳號", () => go(true));
+    } else await go(false);
+  }).catch(e => { Drive.setState(meta.owner ? "auth" : "off"); toast(e && e.code === "http" ? "連結失敗：" + (e.message || "") : authMsg(e), true); });
+}
+function syncNow() {
+  if (Drive.has()) Drive.sync(); else connectDrive();
+}
+function disconnectDrive() {
+  askOk("中斷連結並清除這台裝置的資料？", "這台裝置上的錯題會清掉，雲端硬碟裡的不受影響。之後在任何裝置按「連結 Google 雲端硬碟」，就能拿回全部錯題。" + (meta.dirty ? "注意：還有變更沒同步到雲端，會遺失。" : ""), "中斷連結", async () => {
+    try { if (Drive.token) google.accounts.oauth2.revoke(Drive.token, () => {}); } catch (e) {}
+    Drive.token = ""; Drive.exp = 0; Drive.loading.clear();
+    await Local.clear(); meta = freshMeta(); saveMeta(); items = []; Drive.setState("off"); render();
+    toast("已中斷連結。在公用電腦上，也記得登出 Google 帳號。");
+  });
+}
+function renderSync() {
+  const el = $("sync"); if (!el) return;
+  if (!DRIVE_ON || env === "claude") { el.hidden = true; return; }
+  el.hidden = false;
+  if (location.protocol === "file:") { el.innerHTML = "<span>放到網站上（例如 GitHub Pages）才能連結 Google 雲端硬碟。</span>"; return; }
+  const who = esc(meta.owner), st = Drive.state;
+  if (!meta.owner) el.innerHTML = `<button class="btn ghost" type="button" data-act="gconnect">連結 Google 雲端硬碟</button><span>錯題存在你自己的雲端硬碟，換裝置也看得到。</span>`;
+  else if (st === "syncing") el.innerHTML = `<span class="dot sy"></span><span>正在同步到 ${who}…</span>`;
+  else if (st === "synced") el.innerHTML = `<span class="dot ok"></span><span>已存到 ${who} 的雲端硬碟（${hhmm(meta.syncedAt)}）</span>`;
+  else if (st === "pending") el.innerHTML = `<span class="dot sy"></span><span>等一下會自動存到雲端硬碟…</span>`;
+  else if (st === "error") el.innerHTML = `<span class="dot bad"></span><span>同步失敗${Drive.err ? "（" + esc(Drive.err) + "）" : ""}，錯題先存在這台裝置。</span><button class="btn ghost sm" type="button" data-act="gsync">再試一次</button>`;
+  else el.innerHTML = `<span class="dot ${meta.dirty ? "bad" : "idle"}"></span><span>${meta.dirty ? "有變更還沒存到雲端硬碟。" : "已連結 " + who + "，按「同步」讀取最新錯題。"}</span><button class="btn ghost sm" type="button" data-act="gsync">同步</button>`;
+}
+
+/* ---------- small UI helpers ---------- */
+let toastT = 0;
+function toast(msg, err) { const t = $("toast"); t.textContent = msg; t.className = err ? "err" : ""; t.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { t.hidden = true; }, 4200); }
+const stack = [];
+function openDlg(id) { const el = $(id); el.hidden = false; stack.push(id); document.body.style.overflow = "hidden"; }
+function closeDlg(id) { const el = $(id); el.hidden = true; const i = stack.lastIndexOf(id); if (i >= 0) stack.splice(i, 1); if (!stack.length) document.body.style.overflow = ""; if (id === "dlg-ai" && aiCtl) aiCtl.abort(); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && stack.length) closeDlg(stack[stack.length - 1]); });
+document.querySelectorAll(".ov").forEach(ov => {
+  ov.addEventListener("click", e => { if (e.target === ov || e.target.hasAttribute("data-close")) closeDlg(ov.id); });
+});
+let okFn = null;
+function askOk(title, text, label, fn) { $("c-h").textContent = title; $("c-p").textContent = text; $("c-yes").textContent = label; okFn = fn; openDlg("dlg-ok"); }
+$("c-yes").addEventListener("click", () => { closeDlg("dlg-ok"); if (okFn) okFn(); okFn = null; });
+
+async function offerFile(name, data, mime) {
+  if (env === "claude") {
+    if (!downloads) { toast("這個畫面暫時不能下載，請改用「複製」。", true); return; }
+    try { await downloads.save({ filename: name, data }); toast("已下載 " + name); }
+    catch (e) { toast(e && e.code === "declined" ? "已取消下載。" : "下載沒有成功，請改用「複製」。", e && e.code !== "declined"); }
+    return;
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([data], { type: mime }));
+  a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500);
+  toast("已下載 " + name);
+}
+async function copyText(text, okMsg) {
+  try { await navigator.clipboard.writeText(text); toast(okMsg || "已複製。"); }
+  catch (e) { toast("無法自動複製，請長按或全選後手動複製。", true); }
+}
+function compress(file) {
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file); const im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 1100 / Math.max(im.width, im.height));
+      const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      let d = c.toDataURL("image/jpeg", 0.72); if (d.length > 650000) d = c.toDataURL("image/jpeg", 0.5);
+      res(d);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+    im.src = url;
+  });
+}
+
+/* ---------- render ---------- */
+function render() { renderTop(); if (view === "book") renderBook(); if (view === "paper") renderPaper(); if (view === "stats") renderStats(); if (view === "backup") renderBackup(); }
+
+function renderTop() {
+  const list = visible(), n = list.length, c = [0, 0, 0];
+  list.forEach(i => c[i.status]++);
+  $("m-pct").textContent = (n ? Math.round(c[2] / n * 100) : 0) + "%";
+  $("m-rib").innerHTML = c.map((v, i) => v ? `<span class="s${i}" style="width:${v / n * 100}%"></span>` : "").join("");
+  $("m-leg").innerHTML = STATUS.map((s, i) => `<span><i class="s${i}"></i>${s} <b>${c[i]}</b> 題</span>`).join("");
+  $("m-n").textContent = !loaded ? "讀取中…" : showingSample() ? `目前顯示 ${n} 題範例` : `共 ${n} 題錯題`;
+}
+
+function row(label, val, cls) { return val ? `<div class="r ${cls || ""}"><span>${label}</span><div class="pre">${esc(val)}</div></div>` : ""; }
+function card(it) {
+  const s = SUB[it.subject] || SUB["其他"];
+  const st = it.sample
+    ? `<span class="pill s${it.status}">${STATUS[it.status]}</span>`
+    : `<select class="pill s${it.status}" data-st="${esc(it.id)}" aria-label="${esc(code(it))} 練習狀態">${STATUS.map((x, i) => `<option value="${i}"${i === it.status ? " selected" : ""}>${x}</option>`).join("")}</select>`;
+  const meta = [it.date, it.source, it.causeType].filter(Boolean).map(esc).join("　");
+  return `<article class="card" style="--c:${s.c}">
+    <div class="ch"><span class="code">${esc(code(it))}</span><h3>${esc(it.title || "（還沒寫觀念）")}</h3>${st}</div>
+    <div class="meta">${meta}${it.sample ? '<span class="smp">範例</span>' : ""}</div>
+    ${it.origQ ? `<div class="q">${esc(it.origQ)}</div>` : ""}
+    ${safeImg(it.img) ? `<img class="qimg" src="${esc(it.img)}" alt="題目圖片" loading="lazy">` : it.imgId ? `<div class="qph" data-imgph="${esc(it.imgId)}">題目圖片存在雲端硬碟，同步後會顯示</div>` : ""}
+    <details><summary>看答案與解析</summary>${row("正確答案", it.origA, "red")}${row("我的答案", it.myAns)}${row("錯在哪裡", it.cause)}${row("下次注意", it.tip)}${row("解析", it.explain)}</details>
+    ${it.simQ ? `<div class="sim"><div class="lab">類似題</div><div class="q">${esc(it.simQ)}</div>${it.simA ? `<details><summary>類似題答案</summary><div class="pre">${esc(it.simA)}</div></details>` : ""}</div>` : ""}
+    ${it.sample ? "" : `<div class="cf"><button class="btn sm" type="button" data-edit="${esc(it.id)}">編輯</button><button class="btn sm danger" type="button" data-del="${esc(it.id)}">刪除</button></div>`}
+  </article>`;
+}
+
+function renderBook() {
+  const all = visible();
+  const counts = {}; all.forEach(i => { counts[i.subject] = (counts[i.subject] || 0) + 1; });
+  if (cur.subj !== "全部" && !counts[cur.subj]) cur.subj = "全部";
+  $("f-subj").innerHTML = [`<button class="tab${cur.subj === "全部" ? " on" : ""}" type="button" data-subj="全部" style="--c:#4b1f73">全部<b>${all.length}</b></button>`]
+    .concat(NAMES.filter(n => counts[n]).map(n => `<button class="tab${cur.subj === n ? " on" : ""}" type="button" data-subj="${n}" style="--c:${SUB[n].c}">${n}<b>${counts[n]}</b></button>`)).join("");
+  const q = cur.q.trim().toLowerCase();
+  let list = all.filter(i => cur.subj === "全部" || i.subject === cur.subj);
+  if (cur.st === "todo") list = list.filter(i => i.status < 2); else if (cur.st !== "all") list = list.filter(i => i.status === Number(cur.st));
+  if (q) list = list.filter(i => [i.title, i.origQ, i.source, i.cause, i.tip, i.explain, i.simQ, i.causeType].join("\n").toLowerCase().indexOf(q) >= 0);
+  list.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0) || (b.created - a.created));
+  const bn = $("banner");
+  if (showingSample()) {
+    bn.hidden = false;
+    bn.innerHTML = `<span>這些是範例，讓你看看一題錯題怎麼記。存下第一題後，範例就會消失。</span><button class="btn sm pri" type="button" data-act="add">記下第一題</button>`;
+  } else if (migrateCount()) {
+    bn.hidden = false;
+    bn.innerHTML = `<span>這台裝置上還有 ${localSnapshot.length} 題舊資料，可以搬進你的雲端錯題本。</span><button class="btn sm" type="button" data-act="migrate">搬到雲端</button>`;
+  } else bn.hidden = true;
+  $("list").innerHTML = !loaded ? '<p class="empty">讀取中…</p>' : list.length ? list.map(card).join("") : '<p class="empty">這個條件下沒有錯題。</p>';
+  if (Drive.has() && list.some(i => i.imgId && !i.img)) Drive.hydrate(list);
+}
+
+/* ---------- paper ---------- */
+const PAPER_CSS = `.pp{font-family:"Noto Serif TC","PMingLiU",serif;color:#111;background:#fff;line-height:1.8;font-size:15.5px}
+.pph{border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:18px;text-align:center}
+.pph h1{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:22px;margin:0 0 6px;line-height:1.3}
+.ppm{display:flex;flex-wrap:wrap;gap:6px 28px;justify-content:center;font-size:14px}
+.ppq{padding-left:1.8em;margin:0}.ppq>li{margin:0 0 20px;break-inside:avoid;page-break-inside:avoid}
+.pps{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:12.5px;color:#666}
+.ppt{white-space:pre-wrap;overflow-wrap:anywhere}
+.ppi{display:block;max-width:100%;max-height:300px;margin:6px 0}
+.ppw{height:64px;background:repeating-linear-gradient(to bottom,transparent 0 31px,#d4d4d4 31px 32px)}
+.ppk{margin-top:30px;border-top:2px dashed #999;padding-top:14px;break-before:page;page-break-before:always}
+.ppk h2{font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif;font-size:18px;margin:0 0 10px}
+.ppk ol{padding-left:1.8em;margin:0}.ppk li{margin-bottom:12px;break-inside:avoid}
+.ppx{white-space:pre-wrap;font-size:14.5px;color:#333}.ppe{color:#666}
+@page{size:A4;margin:16mm}`;
+{ const st = document.createElement("style"); st.textContent = PAPER_CSS; document.head.appendChild(st); }
+
+function paperData() {
+  const subj = $("pf-subj").value || "all";
+  const kind = (document.querySelector('input[name="pk"]:checked') || {}).value || "orig";
+  const range = $("pf-range").value;
+  let list = visible().filter(i => subj === "all" || i.subject === subj);
+  if ($("pf-todo").checked) list = list.filter(i => i.status < 2);
+  if (range !== "all") {
+    const from = range === "custom" ? $("pf-from").value : daysAgo(Number(range));
+    const to = range === "custom" ? $("pf-to").value : today();
+    list = list.filter(i => (!from || i.date >= from) && (!to || i.date <= to));
+  }
+  list.sort((a, b) => NAMES.indexOf(a.subject) - NAMES.indexOf(b.subject) || (a.order - b.order));
+  const qs = [];
+  list.forEach(it => {
+    if (kind !== "sim" && (it.origQ || it.img || it.imgId)) qs.push({ it, sim: false, q: it.origQ, a: it.origA, ex: it.explain, tip: it.tip, img: it.img });
+    if (kind !== "orig" && it.simQ) qs.push({ it, sim: true, q: it.simQ, a: it.simA, ex: "", img: "" });
+  });
+  const kindName = { orig: "錯題", sim: "類似題", both: "錯題與類似題" }[kind];
+  const title = $("pf-title").value.trim() || `${settings.grade || ""}${subj === "all" ? "" : subj}${kindName}練習卷`;
+  return { qs, title, key: $("pf-key").checked };
+}
+function paperInner(d) {
+  const head = `<header class="pph"><h1>${esc(d.title)}</h1><div class="ppm"><span>姓名：${settings.name ? esc(settings.name) : "＿＿＿＿＿＿"}</span><span>日期：＿＿＿＿＿＿</span><span>共 ${d.qs.length} 題</span></div></header>`;
+  const body = d.qs.length
+    ? `<ol class="ppq">${d.qs.map(x => `<li><div class="pps">${esc(code(x.it))}${x.sim ? "　類似題" : ""}</div><div class="ppt">${esc(x.q)}</div>${safeImg(x.img) ? `<img class="ppi" src="${esc(x.img)}" alt="">` : ""}<div class="ppw"></div></li>`).join("")}</ol>`
+    : '<p class="ppe">沒有符合條件的題目，換個科目或範圍試試。</p>';
+  const key = d.key && d.qs.length ? `<section class="ppk"><h2>答案與解析</h2><ol>${d.qs.map(x => `<li><b>${esc(x.a || "（沒有填答案）")}</b>${x.ex ? `<div class="ppx">${esc(x.ex)}</div>` : ""}${x.tip ? `<div class="ppx">下次注意：${esc(x.tip)}</div>` : ""}</li>`).join("")}</ol></section>` : "";
+  return `<div class="pp">${head}${body}${key}</div>`;
+}
+function renderPaper() {
+  $("pf-custom").hidden = $("pf-range").value !== "custom";
+  const d = paperData();
+  $("paper").innerHTML = paperInner(d);
+  $("pf-print").hidden = env === "claude";
+  ["pf-print", "pf-dl", "pf-copy"].forEach(id => { $(id).disabled = !d.qs.length; });
+  const miss = d.qs.filter(x => !x.sim && x.it.imgId && !x.it.img).map(x => x.it);
+  if (miss.length && Drive.has()) Drive.hydrate(miss);
+  $("pf-dl").textContent = env === "claude" ? "下載試卷檔（開啟後可列印或存 PDF）" : "下載試卷檔";
+}
+function paperDoc(d) {
+  return `<!DOCTYPE html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(d.title)}</title><style>body{margin:0;padding:24px;background:#fff}${PAPER_CSS}@media print{body{padding:0}}</style></head><body>${paperInner(d)}</body></html>`;
+}
+function paperText(d) {
+  const lines = [d.title, ""];
+  d.qs.forEach((x, i) => { lines.push(`${i + 1}. ${x.q}`, ""); });
+  if (d.key) { lines.push("— 答案 —"); d.qs.forEach((x, i) => lines.push(`${i + 1}. ${x.a}`)); }
+  return lines.join("\n");
+}
+
+/* ---------- stats ---------- */
+function renderStats() {
+  const list = visible(), n = list.length;
+  const cc = {}; list.forEach(i => { const k = i.causeType || "未分類"; cc[k] = (cc[k] || 0) + 1; });
+  const rows = Object.keys(cc).sort((a, b) => cc[b] - cc[a]);
+  const top = rows.filter(r => r !== "未分類")[0] || rows[0];
+  if (!n) { $("s-find").textContent = "還沒有資料"; $("s-adv").textContent = "記下幾題錯題後，這裡會告訴你最常在哪裡失分。"; }
+  else {
+    $("s-find").textContent = `最常見的錯因是「${top}」，共 ${cc[top]} 題，占 ${Math.round(cc[top] / n * 100)}%`;
+    $("s-adv").textContent = (showingSample() ? "（以下是範例資料）" : "") + ADVICE[top];
+  }
+  const max = Math.max(1, ...rows.map(r => cc[r]));
+  $("s-cause").innerHTML = rows.length ? rows.map(r => `<div class="br"><span>${esc(r)}</span><div class="bar"><span class="cb${r === top ? " top" : ""}" style="width:${cc[r] / max * 100}%"></span></div><span class="v">${cc[r]} 題</span></div>`).join("") : '<p class="empty">還沒有資料。</p>';
+  const per = {}; list.forEach(i => { per[i.subject] = per[i.subject] || [0, 0, 0]; per[i.subject][i.status]++; });
+  const subs = NAMES.filter(s => per[s]);
+  const pmax = Math.max(1, ...subs.map(s => per[s][0] + per[s][1] + per[s][2]));
+  renderAdvice();
+  $("s-subj").innerHTML = subs.length ? subs.map(s => { const a = per[s], t = a[0] + a[1] + a[2]; return `<div class="br"><span>${s}</span><div class="bar" style="width:${t / pmax * 100}%">${a.map((v, i) => v ? `<span class="s${i}" style="width:${v / t * 100}%"></span>` : "").join("")}</div><span class="v">${t} 題</span></div>`; }).join("") : '<p class="empty">還沒有資料。</p>';
+}
+
+/* ---------- backup ---------- */
+const migrateCount = () => source === "cloud" && localSnapshot.length > 0 && items.length === 0;
+function renderBackup() {
+  const where = source === "cloud"
+    ? "你的錯題存在你自己的 Claude 帳號裡，只有你看得到；換手機或電腦，登入同一個帳號就能接著用。"
+    : Local.mode === "memory"
+      ? "這個瀏覽器不能存資料，關掉頁面後錯題就會消失。請記得在關閉前按「匯出備份」。"
+      : "你的錯題只存在這台裝置的瀏覽器裡，不會上傳到任何地方。換手機或清除瀏覽資料前，請先按「匯出備份」。";
+  $("b-where").textContent = where + `（目前 ${items.length} 題）`;
+  const mg = $("b-migrate");
+  if (migrateCount()) { mg.hidden = false; mg.innerHTML = `<span>這台裝置上還有 ${localSnapshot.length} 題舊資料。</span><button class="btn sm" type="button" data-act="migrate">搬到雲端</button>`; }
+  else mg.hidden = true;
+  const bd = $("b-drive");
+  if (DRIVE_ON && env !== "claude" && location.protocol !== "file:") {
+    bd.hidden = false;
+    if (Drive.linked()) {
+      $("b-where").textContent = `你的錯題存在 ${meta.owner} 的 Google 雲端硬碟「${FOLDER}」資料夾，這台裝置也留一份副本，沒網路時也能看。換手機或電腦，用同一個帳號連結就能接著用。（目前 ${items.length} 題）`;
+      bd.innerHTML = `<button class="btn" type="button" data-act="gsync">立即同步</button>${meta.folderId ? `<a class="btn" href="https://drive.google.com/drive/folders/${encodeURIComponent(meta.folderId)}" target="_blank" rel="noopener">開啟雲端資料夾</a>` : ""}<button class="btn danger" type="button" data-act="gdisc">中斷連結並清除這台裝置的資料</button>`;
+    } else {
+      $("b-where").textContent = where + `（目前 ${items.length} 題）連結 Google 雲端硬碟後，錯題會存到你自己的雲端硬碟，換裝置也能用。`;
+      bd.innerHTML = `<button class="btn pri" type="button" data-act="gconnect">連結 Google 雲端硬碟</button>`;
+    }
+  } else bd.hidden = true;
+  if (document.activeElement !== $("st-name")) $("st-name").value = settings.name || "";
+  if (document.activeElement !== $("st-grade")) $("st-grade").value = settings.grade || "";
+}
+
+/* ---------- AI prompts ---------- */
+const level = () => settings.grade ? `台灣${settings.grade}` : "台灣國中";
+const ITEM_FIELDS = '{"subject":"國文、英文、數學、自然、地理、歷史、公民、其他擇一","title":"觀念名稱，12 字內","source":"考卷名稱與題號","origQ":"原題題目與選項，照原文抄寫；選項寫成 (A)…(B)…；小題寫成 (1)…(2)…，用 \\n 換行；有附圖就在題目後註明（附圖）","origA":"正確答案","myAns":"學生當時的答案","causeType":"從「觀念不懂、粗心計算、看錯題目、漏答漏選、記不熟、圖表判讀、寫法格式、其他」選一個","cause":"錯因，一句話","explain":"解析，學生看得懂，3 到 5 句，用 \\n 換行","tip":"下次怎麼避免，一句具體的提醒","simQ":"一題考同一觀念、題型相同但數字或情境不同的新類似題，附完整選項","simA":"類似題答案與簡短理由","needsFigure":"原題要看圖才能作答時填 true，否則 false","photo":"這題在第幾張照片（數字）","note":"看不清楚或不確定的地方，沒有就填空字串"}';
+function photoPrompt(subj, note, mode) {
+  const grade = mode === "grade";
+  return [
+    `你是${level()}學生的家教。`,
+    grade
+      ? "照片是學生寫完、還沒有批改的考卷或作業。請逐題自己解題，和學生寫的答案比對，批改出答錯或沒作答的題目。看不清楚學生答案的題目不要猜，寫在 note。"
+      : "照片是學生已經批改過的考卷或作業，請找出「寫錯的題目」。判斷依據：老師的紅筆打叉、扣分、旁邊寫的正確答案、圈起來的錯字；學生原本的答案通常是藍筆或鉛筆。打勾或沒有批改記號的題目不要列入。",
+    "照片依照上傳順序，從第 1 張開始編號。",
+    "請只輸出一個 JSON 物件，不要其他文字，格式：",
+    '{"summary":{"total":"這些照片裡共有幾題（數字，看不出來填空字串）","wrong":"錯幾題（數字）","score":"能估計就填分數，例如 82/100，否則填空字串","overall":"給學生的整體建議，2 到 4 句：哪些觀念要加強、常犯哪種錯、接下來怎麼練習"},"items":[每一題錯題一個物件]}',
+    "items 裡每一題的欄位：",
+    ITEM_FIELDS,
+    "沒有錯題時 items 填 []。數學答案請自己驗算一次。全部用繁體中文。",
+    `科目：${subj}（若照片明顯是別科，以照片為準）。`,
+    note ? "補充說明：" + note : ""
+  ].filter(Boolean).join("\n");
+}
+function fillPrompt(f) {
+  return [
+    `你是${level()}學生的家教。下面是一題學生寫錯的題目，請幫忙整理成錯題本的格式。`,
+    "科目：" + f.subject,
+    "題目：" + (f.origQ || "（看附圖）"),
+    "正確答案：" + (f.origA || "（沒有提供，請你自己解題）"),
+    "學生的答案：" + (f.myAns || "（沒有提供）"),
+    "請只輸出一個 JSON 物件，不要其他文字，欄位：",
+    '{"title":"觀念名稱，12 字內","origA":"正確答案（上面有提供就照抄，沒有就自己解出來）","causeType":"從「觀念不懂、粗心計算、看錯題目、漏答漏選、記不熟、圖表判讀、寫法格式、其他」選一個","cause":"學生為什麼會錯，一句話","explain":"解析，學生看得懂，3 到 5 句，用 \\n 換行","tip":"下次怎麼避免，一句具體的提醒","simQ":"一題考同一觀念、題型相同但數字或情境不同的新題目，附完整選項","simA":"類似題答案與簡短理由"}',
+    "數學題請自己驗算一次。全部用繁體中文。"
+  ].join("\n");
+}
+function advicePrompt(list) {
+  const cc = {}, per = {};
+  list.forEach(i => { const k = i.causeType || "未分類"; cc[k] = (cc[k] || 0) + 1; per[i.subject] = per[i.subject] || [0, 0, 0]; per[i.subject][i.status]++; });
+  const todo = list.filter(i => i.status < 2).sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : 0)).slice(0, 30);
+  return [
+    `你是${level()}學生的學習教練。以下是這位學生錯題本的統計，和還沒學會的錯題。請給具體、做得到的學習建議。`,
+    `共 ${list.length} 題錯題。`,
+    "各科（未練習／原題已訂正／類似題也會了）：" + NAMES.filter(s => per[s]).map(s => `${s} ${per[s].join("/")}`).join("；"),
+    "錯因類型：" + Object.keys(cc).sort((a, b) => cc[b] - cc[a]).map(k => `${k} ${cc[k]} 題`).join("、"),
+    "還沒學會的錯題：",
+    ...todo.map((i, n) => `${n + 1}. [${i.subject}] ${i.title || String(i.origQ || "").slice(0, 30)}｜錯因：${i.causeType || "未分類"}${i.cause ? "，" + i.cause : ""}`),
+    "請用繁體中文、對國中生說話的語氣回答，不要用表格，分成：",
+    "一、最需要先處理的 3 件事（每件說明原因和具體做法）",
+    "二、各科複習重點",
+    "三、接下來 7 天的練習計畫（每天 20 分鐘以內）",
+    "四、一句鼓勵的話"
+  ].join("\n");
+}
+function parseAI(t) {
+  t = String(t || "").trim().replace(/^```(?:json)?\s*/i, "").replace(/\s*```\s*$/, "");
+  try { return JSON.parse(t); } catch (e) {}
+  const a = t.indexOf("["), o = t.indexOf("{");
+  const s = a >= 0 && (o < 0 || a < o) ? a : o;
+  const e = s === a ? t.lastIndexOf("]") : t.lastIndexOf("}");
+  if (s >= 0 && e > s) { try { return JSON.parse(t.slice(s, e + 1)); } catch (err) {} }
+  return null;
+}
+
+/* ---------- edit dialog ---------- */
+let editing = null, editImg = "", editImgChanged = false;
+const EF = ["source", "title", "origQ", "origA", "myAns", "cause", "tip", "explain", "simQ", "simA"];
+function formVals() {
+  const f = { subject: $("e-subject").value, date: $("e-date").value, causeType: $("e-causeType").value, status: Number($("e-status").value) };
+  EF.forEach(k => { f[k] = $("e-" + k).value.trim(); });
+  return f;
+}
+function showPrev() {
+  const p = $("e-prev"); p.hidden = !editImg; if (editImg) p.src = editImg; else p.removeAttribute("src");
+  const cloudOnly = !editImg && !editImgChanged && editing && editing.imgId;
+  $("e-imgnote").hidden = !cloudOnly;
+  $("e-rmimg").hidden = !editImg && !cloudOnly;
+}
+function openEdit(it) {
+  editing = it || null;
+  const f = it || { subject: cur.subj !== "全部" ? cur.subj : "數學", date: today(), status: 0, causeType: "" };
+  $("e-h").textContent = it ? "編輯錯題 " + code(it) : "新增錯題";
+  $("e-subject").value = f.subject; $("e-date").value = f.date || today();
+  EF.forEach(k => { $("e-" + k).value = f[k] || ""; });
+  $("e-causeType").value = f.causeType || ""; $("e-status").value = String(f.status || 0);
+  editImg = f.img || ""; editImgChanged = false; $("e-file").value = ""; showPrev();
+  $("e-msg").textContent = ""; $("e-msg").className = "msg";
+  renderAIButtons(); openDlg("dlg-edit"); $("e-origQ").focus();
+}
+function fillForm(o, onlyEmpty) {
+  if (!o || typeof o !== "object") return 0;
+  let n = 0;
+  ["title", "origA", "cause", "tip", "explain", "simQ", "simA"].forEach(k => {
+    const v = o[k] == null ? "" : String(o[k]).trim();
+    if (v && (!onlyEmpty || !$("e-" + k).value.trim())) { $("e-" + k).value = v; n++; }
+  });
+  if (o.causeType && CAUSES.indexOf(o.causeType) >= 0 && (!onlyEmpty || !$("e-causeType").value)) { $("e-causeType").value = o.causeType; n++; }
+  return n;
+}
+$("e-file").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  compress(f).then(d => { editImg = d; editImgChanged = true; showPrev(); }).catch(() => { $("e-msg").textContent = "這張圖片讀不進來，換一張試試。"; });
+});
+$("e-rmimg").addEventListener("click", () => { editImg = ""; editImgChanged = true; $("e-file").value = ""; showPrev(); });
+$("e-form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const f = formVals();
+  const keepCloudImg = !editImgChanged && editing && editing.imgId;
+  if (!f.origQ && !editImg && !keepCloudImg) { $("e-msg").textContent = "請至少填原題，或附上題目圖片。"; $("e-msg").className = "msg err"; $("e-origQ").focus(); return; }
+  const base = editing || { id: newId(), created: Date.now() };
+  const it = Object.assign({}, base, f);
+  if (editImgChanged) {
+    if (base.imgId && Drive.linked()) { meta.trash.push(base.imgId); saveMeta(); }
+    it.img = editImg; it.imgId = "";
+  } else { it.img = base.img || ""; it.imgId = base.imgId || ""; }
+  if (!editing || editing.subject !== f.subject) it.order = nextOrder(f.subject);
+  $("e-save").disabled = true;
+  await putItems([it]);
+  $("e-save").disabled = false;
+  closeDlg("dlg-edit"); toast(editing ? "已更新 " + code(it) : "已存下 " + code(it));
+});
+$("e-ai").addEventListener("click", async () => {
+  const f = formVals();
+  if (!f.origQ && !editImg) { $("e-msg").textContent = "請先填原題（或附上題目圖片），AI 才知道要解哪一題。"; $("e-msg").className = "msg err"; return; }
+  if (!sampleFn) { openAI("fill"); return; }
+  const btn = $("e-ai"); btn.disabled = true;
+  $("e-msg").className = "msg"; $("e-msg").textContent = "Claude 正在想解析和類似題…";
+  try {
+    const opts = { modelTier: "default", cache: false };
+    if (editImg && canImg) opts.images = [await (await fetch(editImg)).blob()];
+    const o = await sampleFn.json(fillPrompt(f), opts);
+    const n = fillForm(o, true);
+    $("e-msg").textContent = n ? "已填好空白的欄位，請看過一遍再儲存。" : "AI 沒有補到新內容，原本的欄位都已經填了。";
+  } catch (err) {
+    $("e-msg").className = "msg err";
+    $("e-msg").textContent = err && err.code === "rate_limited" ? "AI 使用太頻繁，請稍等一下再試。" : err && err.code === "not_granted" ? "沒有開啟 AI 權限，可以改用其他 AI。" : "AI 這次沒有回應，請再試一次。";
+    if (err && err.code === "not_granted") { sampleFn = null; renderAIButtons(); }
+  }
+  btn.disabled = false;
+});
+
+/* ---------- AI dialog (photo / fill) ---------- */
+const MAXP = 40, BATCH = 4;
+const str = v => v == null ? "" : typeof v === "string" ? v : Array.isArray(v) ? v.join("\n") : String(v);
+let aiMode = "photo", aiFiles = [], aiThumbs = [], proposals = [], sums = [], aiCtl = null, forceManual = false;
+const direct = () => aiMode === "photo" && sampleFn && canImg && !forceManual;
+const gradeMode = () => ((document.querySelector('input[name="am"]:checked') || {}).value || "graded");
+const curPrompt = () => aiMode === "photo" ? photoPrompt($("a-subject").value, $("a-note").value.trim(), gradeMode()) : fillPrompt(formVals());
+function setFiles(list) {
+  aiThumbs.forEach(u => URL.revokeObjectURL(u));
+  aiFiles = list.slice(0, MAXP);
+  aiThumbs = aiFiles.map(f => URL.createObjectURL(f));
+  $("a-thumbs").innerHTML = aiThumbs.map((u, i) => `<img src="${u}" alt="照片 ${i + 1}">`).join("");
+  $("a-count").textContent = aiFiles.length ? `已選 ${aiFiles.length} 張` + (list.length > MAXP ? `（超過 ${MAXP} 張，只取前 ${MAXP} 張）` : "") + (direct() && aiFiles.length > BATCH ? `，會分 ${Math.ceil(aiFiles.length / BATCH)} 批整理` : "") + "。可以再按「選照片」繼續加。" : "";
+  $("a-clear").hidden = !aiFiles.length;
+  layoutAI(true);
+}
+function openAI(mode) {
+  aiMode = mode; forceManual = false; proposals = []; sums = [];
+  $("a-h").textContent = mode === "photo" ? "拍照新增錯題" : "請 AI 幫忙寫解析和類似題";
+  $("a-subject").value = cur.subj !== "全部" ? cur.subj : "數學";
+  $("a-date").value = today(); $("a-note").value = ""; $("a-files").value = "";
+  const g = document.querySelector('input[name="am"][value="graded"]'); if (g) g.checked = true;
+  $("a-in").value = ""; $("a-review").innerHTML = ""; $("a-sum").hidden = true; $("a-msg").textContent = ""; $("a-msg").className = "msg";
+  setFiles([]); openDlg("dlg-ai");
+}
+function layoutAI(keep) {
+  const d = direct(), photo = aiMode === "photo";
+  $("a-meta").hidden = !photo; $("a-photos").hidden = !photo;
+  $("a-direct").hidden = !d; $("a-manual").hidden = d;
+  $("a-go").hidden = !d || proposals.length > 0; $("a-save").hidden = !proposals.length; if (!keep) $("a-stop").hidden = true;
+  $("a-prompt").value = curPrompt();
+  const fn = $("a-fignote"), many = aiFiles.length > 10;
+  fn.hidden = d || !photo;
+  fn.style.color = many ? "var(--red)" : "";
+  fn.style.fontWeight = many ? "700" : "";
+  let canFiles = false;
+  try { canFiles = photo && aiFiles.length > 0 && !!navigator.canShare && navigator.canShare({ files: aiFiles }); } catch (e) {}
+  $("a-share").hidden = !(canFiles || (!photo && !!navigator.share));
+  $("a-share").textContent = photo ? "分享照片和提示詞到 AI App" : "分享提示詞到 AI App";
+  $("a-steps").innerHTML = photo
+    ? "<li><b>手機：</b>選好照片後，按「分享照片和提示詞到 AI App」，選 Gemini 或 ChatGPT 送出。App 裡如果沒有出現文字，在輸入框長按「貼上」。</li><li><b>電腦：</b>按「開啟 Gemini／ChatGPT／Claude」，提示詞會自動複製。到 AI 網站貼上提示詞、把照片拖進去，再送出。</li><li>AI 回覆完，把整段回覆複製，貼到最下面的框，按「讀取 AI 回覆」。</li><li>照片很多時，每次 10 張以內分幾次做；每次的回覆都貼進來，會累積在一起，最後一起儲存。</li>"
+    : "<li>按「開啟 Gemini／ChatGPT／Claude」，提示詞會自動複製，到 AI 那邊貼上送出。</li><li>把 AI 的整段回覆複製，貼到下面的框，按「讀取 AI 回覆」。</li>";
+}
+document.querySelectorAll('input[name="am"]').forEach(r => r.addEventListener("change", () => layoutAI(true)));
+["a-subject", "a-note"].forEach(id => $(id).addEventListener("input", () => { $("a-prompt").value = curPrompt(); }));
+$("a-switch").addEventListener("click", () => { forceManual = true; layoutAI(); setFiles(aiFiles); });
+$("a-copy").addEventListener("click", () => copyText(curPrompt(), "已複製提示詞，到 AI 那邊貼上吧。"));
+document.querySelectorAll("[data-open]").forEach(a => a.addEventListener("click", () => copyText(curPrompt(), "已複製提示詞，到 AI 那邊貼上就好。")));
+$("a-share").addEventListener("click", async () => {
+  const text = curPrompt();
+  try { navigator.clipboard.writeText(text).catch(() => {}); } catch (e) {}
+  try {
+    const data = { title: "錯題本", text };
+    if (aiMode === "photo" && aiFiles.length) data.files = aiFiles;
+    await navigator.share(data);
+    $("a-msg").className = "msg"; $("a-msg").textContent = "AI 回覆完後，把整段回覆複製回來，貼到下面的框。";
+  } catch (e) { if (!e || e.name !== "AbortError") toast("這個裝置不能直接分享，請改用「複製提示詞」。", true); }
+});
+$("a-files").addEventListener("change", e => {
+  const add = Array.prototype.slice.call(e.target.files || []);
+  const seen = new Set(aiFiles.map(f => f.name + f.size + f.lastModified));
+  setFiles(aiFiles.concat(add.filter(f => !seen.has(f.name + f.size + f.lastModified))));
+  e.target.value = "";
+});
+$("a-clear").addEventListener("click", () => setFiles([]));
+function toProposal(x, subj, offset) {
+  return {
+    keep: true, subject: SUB[x.subject] ? x.subject : subj, title: str(x.title), source: str(x.source), origQ: str(x.origQ), origA: str(x.origA), myAns: str(x.myAns),
+    causeType: CAUSES.indexOf(x.causeType) >= 0 ? x.causeType : "", cause: str(x.cause), explain: str(x.explain), tip: str(x.tip), simQ: str(x.simQ), simA: str(x.simA),
+    fig: (x.needsFigure === true || x.needsFigure === "true") ? (offset || 0) + Math.max(1, parseInt(x.photo, 10) || 1) : 0, note: str(x.note)
+  };
+}
+function splitAI(o) {
+  if (Array.isArray(o)) return { items: o, summary: null };
+  if (o && typeof o === "object") {
+    if (Array.isArray(o.items)) return { items: o.items, summary: o.summary && typeof o.summary === "object" ? o.summary : null };
+    if (o.origQ) return { items: [o], summary: null };
+  }
+  return { items: [], summary: null };
+}
+function renderSum() {
+  const s = sums.filter(Boolean), box = $("a-sum");
+  if (!s.length) { box.hidden = true; return; }
+  const num = k => { let t = 0, ok = true; s.forEach(x => { const n = parseInt(x[k], 10); if (isNaN(n)) ok = false; else t += n; }); return ok ? t : null; };
+  const total = num("total"), wrong = num("wrong");
+  const scores = s.map(x => str(x.score).trim()).filter(Boolean);
+  const overall = Array.from(new Set(s.map(x => str(x.overall).trim()).filter(Boolean)));
+  const head = [total != null ? `共 ${total} 題` : "", wrong != null ? `錯 ${wrong} 題` : "", scores.length ? `估計分數 ${scores.join("、")}` : ""].filter(Boolean).join("　·　");
+  box.hidden = false;
+  box.innerHTML = `<b>AI 的批改結果與建議</b>${head ? `<div>${esc(head)}</div>` : ""}${overall.length ? `<div class="pre" id="a-overall">${esc(overall.join("\n"))}</div><div class="row"><button class="btn sm" type="button" id="a-sumcopy">複製建議</button></div>` : ""}`;
+}
+$("a-sum").addEventListener("click", e => { if (e.target.id === "a-sumcopy") copyText(($("a-overall") || {}).textContent || "", "已複製建議。"); });
+function renderReview() {
+  $("a-review").innerHTML = proposals.length ? proposals.map((p, i) => `<label class="rv"><input type="checkbox" data-i="${i}"${p.keep ? " checked" : ""}><span><b>${esc(p.subject)}｜${esc(p.title || "（未命名）")}</b><span class="rq">${esc(String(p.origQ || "").slice(0, 160))}</span>${p.note ? `<em>注意：${esc(p.note)}</em>` : ""}</span></label>`).join("") : "";
+  $("a-save").hidden = !proposals.length; $("a-go").hidden = true;
+}
+$("a-review").addEventListener("change", e => { const i = e.target.getAttribute("data-i"); if (i != null) proposals[Number(i)].keep = e.target.checked; });
+function shrink(file) {
+  return new Promise(res => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => {
+      const s = Math.min(1, 1600 / Math.max(im.width, im.height));
+      const c = document.createElement("canvas"); c.width = Math.round(im.width * s); c.height = Math.round(im.height * s);
+      const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url); c.toBlob(b => res(b || file), "image/jpeg", 0.82);
+    };
+    im.onerror = () => { URL.revokeObjectURL(url); res(file); };
+    im.src = url;
+  });
+}
+$("a-go").addEventListener("click", async () => {
+  if (!aiFiles.length) { $("a-msg").textContent = "請先選考卷照片。"; $("a-msg").className = "msg err"; return; }
+  const subj = $("a-subject").value, note = $("a-note").value.trim(), mode = gradeMode(), n = aiFiles.length, batches = Math.ceil(n / BATCH);
+  aiCtl = new AbortController(); proposals = []; sums = []; $("a-review").innerHTML = ""; $("a-sum").hidden = true;
+  $("a-go").disabled = true; $("a-stop").hidden = false; $("a-msg").className = "msg";
+  const t0 = Date.now(); let label = "";
+  const tick = setInterval(() => { $("a-msg").textContent = `${label}已 ${Math.round((Date.now() - t0) / 1000)} 秒。`; }, 1000);
+  let failed = "";
+  for (let b = 0; b < batches; b++) {
+    const start = b * BATCH, files = aiFiles.slice(start, start + BATCH);
+    label = `Claude 正在${mode === "grade" ? "批改" : "整理"}第 ${start + 1}${files.length > 1 ? "～" + (start + files.length) : ""} 張（共 ${n} 張）…`;
+    $("a-msg").textContent = label;
+    try {
+      const imgs = await Promise.all(files.map(shrink));
+      const res = await sampleFn.json(photoPrompt(subj, note, mode), { images: imgs, modelTier: "complex", signal: aiCtl.signal, cache: false });
+      const r = splitAI(res);
+      r.items.filter(x => x && typeof x === "object" && x.origQ).forEach(x => proposals.push(toProposal(x, subj, start)));
+      if (r.summary) sums.push(r.summary);
+      renderReview(); renderSum();
+    } catch (err) {
+      failed = aiCtl.signal.aborted ? "已停止。" : err && err.code === "rate_limited" ? "AI 使用太頻繁，請稍等一下再試。" : err && err.code === "not_granted" ? "沒有開啟 AI 權限，改用其他 AI 吧。" : `第 ${start + 1} 張起的這一批沒有整理成功。`;
+      if (err && err.code === "not_granted") { sampleFn = null; renderAIButtons(); }
+      break;
+    }
+  }
+  clearInterval(tick);
+  const got = proposals.length ? `找到 ${proposals.length} 題錯題。不要的取消勾選，再按「儲存」。` : "";
+  $("a-msg").className = failed ? "msg err" : "msg";
+  $("a-msg").textContent = failed ? failed + (got ? " 已整理好的題目還是可以儲存。" : "") : got || "這些照片裡沒有找到錯題。可以在補充說明寫上錯了哪幾題，再試一次。";
+  $("a-go").disabled = false; $("a-stop").hidden = true; aiCtl = null;
+  renderReview(); if (!proposals.length) layoutAI();
+});
+$("a-stop").addEventListener("click", () => { if (aiCtl) aiCtl.abort(); });
+$("a-parse").addEventListener("click", () => {
+  const o = parseAI($("a-in").value);
+  $("a-msg").className = "msg";
+  if (!o) { $("a-msg").className = "msg err"; $("a-msg").textContent = "讀不懂這段回覆。請確認有把 AI 的整段回覆貼上，裡面要有 [ 或 { 開頭的內容。"; return; }
+  if (aiMode === "fill") {
+    const one = Array.isArray(o) ? o[0] : Array.isArray(o.items) ? o.items[0] : o;
+    const n = fillForm(one, false);
+    closeDlg("dlg-ai");
+    $("e-msg").className = "msg"; $("e-msg").textContent = n ? "已把 AI 的內容填進表單，請看過一遍再儲存。" : "AI 的回覆裡沒有可以填的內容。";
+    return;
+  }
+  const r = splitAI(o);
+  const add = r.items.filter(x => x && typeof x === "object" && x.origQ).map(x => toProposal(x, $("a-subject").value, 0));
+  proposals = proposals.concat(add);
+  if (r.summary) sums.push(r.summary);
+  $("a-in").value = "";
+  renderSum(); renderReview();
+  $("a-msg").textContent = add.length ? `讀到 ${add.length} 題（目前共 ${proposals.length} 題）。還有照片就再貼下一段回覆；都好了按「儲存」。` : "這段回覆裡沒有找到錯題。";
+});
+$("a-save").addEventListener("click", async () => {
+  const keep = proposals.filter(p => p.keep);
+  if (!keep.length) { $("a-msg").textContent = "沒有勾選任何題目。"; return; }
+  const date = $("a-date").value || today(), next = {}, out = [];
+  const canFig = direct() || aiFiles.length <= 10;
+  for (const p of keep) {
+    if (next[p.subject] == null) next[p.subject] = nextOrder(p.subject);
+    let img = "";
+    if (p.fig && canFig && aiFiles[p.fig - 1]) { try { img = await compress(aiFiles[p.fig - 1]); } catch (e) {} }
+    out.push(Object.assign({}, p, { id: newId(), created: Date.now(), date, order: next[p.subject]++, status: 0, img }));
+  }
+  $("a-save").disabled = true;
+  await putItems(out);
+  $("a-save").disabled = false;
+  closeDlg("dlg-ai"); toast(`已存下 ${out.length} 題錯題。`);
+});
+
+/* ---------- AI 學習建議 ---------- */
+let adviceText = "";
+function renderAdvice() {
+  const real = !showingSample() && items.length > 0;
+  $("s-aihint").textContent = !real ? "記下自己的錯題後，AI 會根據你的錯因和還沒學會的題目，給你複習重點和一週練習計畫。"
+    : sampleFn ? "Claude 會看你的錯因統計和還沒學會的題目，給你複習重點和一週練習計畫。"
+    : "按「開啟 Gemini／ChatGPT／Claude」，提示詞會自動複製；到 AI 那邊貼上送出，就會得到複習重點和一週練習計畫。";
+  $("s-aibtns").innerHTML = !real ? "" : sampleFn
+    ? '<button class="btn pri" type="button" id="s-aigo">請 Claude 給我建議</button>'
+    : '<a class="btn sm" data-adv href="https://gemini.google.com/app" target="_blank" rel="noopener">開啟 Gemini</a><a class="btn sm" data-adv href="https://chatgpt.com/" target="_blank" rel="noopener">開啟 ChatGPT</a><a class="btn sm" data-adv href="https://claude.ai/new" target="_blank" rel="noopener">開啟 Claude</a><button class="btn sm" type="button" data-adv>只複製提示詞</button>';
+  $("s-aiout").textContent = real ? adviceText : "";
+}
+$("s-aibtns").addEventListener("click", async e => {
+  const t = e.target.closest("[data-adv], #s-aigo"); if (!t) return;
+  if (t.id !== "s-aigo") { copyText(advicePrompt(items), "已複製提示詞，到 AI 那邊貼上就好。"); return; }
+  t.disabled = true; $("s-aiout").textContent = "Claude 正在看你的錯題本…";
+  try { const r = await sampleFn(advicePrompt(items), { modelTier: "default", cache: false }); adviceText = (r && r.text) || ""; }
+  catch (err) {
+    toast(err && err.code === "rate_limited" ? "AI 使用太頻繁，請稍等一下再試。" : "AI 這次沒有回應，請再試一次。", true);
+    if (err && err.code === "not_granted") { sampleFn = null; renderAIButtons(); }
+  }
+  t.disabled = false; renderAdvice();
+});
+
+function renderAIButtons() {
+  const on = !!sampleFn;
+  if (view === "stats") renderAdvice();
+  $("e-ai").textContent = on ? "請 Claude 幫忙" : "請 AI 幫忙（複製提示詞）";
+  $("e-aihint").textContent = on ? "先填原題、正確答案和你的答案，Claude 會補上空白的錯因、解析和類似題。" : "先填原題、正確答案和你的答案，再複製提示詞給你常用的 AI，把回覆貼回來就能自動填好。";
+}
+
+/* ---------- events ---------- */
+$("b-photo").addEventListener("click", () => openAI("photo"));
+$("b-add").addEventListener("click", () => openEdit(null));
+$("f-subj").addEventListener("click", e => { const b = e.target.closest("[data-subj]"); if (b) { cur.subj = b.getAttribute("data-subj"); renderBook(); } });
+$("f-q").addEventListener("input", e => { cur.q = e.target.value; renderBook(); });
+$("f-st").addEventListener("change", e => { cur.st = e.target.value; renderBook(); });
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-act]");
+  if (a) {
+    const act = a.getAttribute("data-act");
+    if (act === "add") openEdit(null);
+    if (act === "migrate") migrate();
+    if (act === "gconnect") connectDrive();
+    if (act === "gsync") syncNow();
+    if (act === "gdisc") disconnectDrive();
+    return;
+  }
+  const ed = e.target.closest("[data-edit]");
+  if (ed) { const it = items.find(i => i.id === ed.getAttribute("data-edit")); if (it) openEdit(it); return; }
+  const dl = e.target.closest("[data-del]");
+  if (dl) { const it = items.find(i => i.id === dl.getAttribute("data-del")); if (it) askOk("刪除 " + code(it) + "？", "「" + (it.title || it.origQ.slice(0, 20)) + "」刪除後無法復原。", "刪除", () => delItems([it.id]).then(() => toast("已刪除。"))); }
+});
+$("list").addEventListener("change", e => {
+  const id = e.target.getAttribute("data-st"); if (!id) return;
+  const it = items.find(i => i.id === id); if (!it) return;
+  putItems([Object.assign({}, it, { status: Number(e.target.value) })]).then(() => { if (Number(e.target.value) === 2) toast("太好了，這題學會了！"); });
+});
+$("pform").addEventListener("input", renderPaper);
+$("pform").addEventListener("change", renderPaper);
+$("pform").addEventListener("submit", e => e.preventDefault());
+$("pf-print").addEventListener("click", () => { try { window.print(); } catch (e) { toast("這個瀏覽器不能直接列印，請改用「下載試卷檔」。", true); } });
+$("pf-dl").addEventListener("click", async () => {
+  if (Drive.has()) await Drive.hydrate(paperData().qs.map(x => x.it), true);
+  const d = paperData(); offerFile(d.title + ".html", paperDoc(d), "text/html");
+});
+$("pf-copy").addEventListener("click", () => copyText(paperText(paperData()), "已複製練習卷文字。"));
+$("st-name").addEventListener("input", e => { settings.name = e.target.value.trim(); saveSettings(); });
+$("st-grade").addEventListener("input", e => { settings.grade = e.target.value.trim(); saveSettings(); });
+$("b-export").addEventListener("click", async () => {
+  if (!items.length) { toast("目前沒有錯題可以備份。", true); return; }
+  if (Drive.has()) await Drive.hydrate(null, true);
+  const data = JSON.stringify({ app: "錯題本小幫手", version: 1, exported: today(), items }, null, 1);
+  offerFile("錯題本備份 " + today() + ".json", data, "application/json");
+});
+$("b-import").addEventListener("change", e => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    let o = null; try { o = JSON.parse(r.result); } catch (err) {}
+    const arr = Array.isArray(o) ? o : o && Array.isArray(o.items) ? o.items : null;
+    if (!arr) { toast("這不是錯題本的備份檔。", true); return; }
+    const list = arr.filter(x => x && typeof x === "object" && (x.origQ || x.img)).map(x => { const it = normalize(x); it.imgId = ""; if (!it.order) it.order = 0; return it; });
+    const tmp = items.slice();
+    list.forEach(it => { if (!it.order) { it.order = nextOrder(it.subject, tmp); } tmp.push(it); });
+    await putItems(list); toast(`已匯入 ${list.length} 題。`);
+  };
+  r.readAsText(f); e.target.value = "";
+});
+$("b-clear").addEventListener("click", () => {
+  if (!items.length) { toast("目前沒有錯題。"); return; }
+  askOk("清空全部錯題？", `會刪除全部 ${items.length} 題，而且無法復原。建議先按「匯出備份」。`, "全部刪除", () => delItems(items.map(i => i.id)).then(() => toast("已清空。")));
+});
+async function migrate() {
+  const list = localSnapshot.slice(); if (!list.length) return;
+  await putItems(list); localSnapshot = []; toast(`已把 ${list.length} 題搬到雲端。`); render();
+}
+
+/* ---------- routing ---------- */
+const VIEWS = ["book", "paper", "stats", "backup"];
+function route() {
+  const h = (location.hash || "").slice(1); view = VIEWS.indexOf(h) >= 0 ? h : "book";
+  VIEWS.forEach(v => { $("v-" + v).hidden = v !== view; });
+  document.querySelectorAll(".tabs a").forEach(a => a.setAttribute("aria-current", a.getAttribute("href") === "#" + view ? "page" : "false"));
+  render();
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- boot ---------- */
+const opts = ['<option value="all">全部科目</option>'].concat(NAMES.map(n => `<option>${n}</option>`)).join("");
+$("pf-subj").innerHTML = opts;
+$("e-subject").innerHTML = NAMES.map(n => `<option>${n}</option>`).join("");
+$("a-subject").innerHTML = NAMES.map(n => `<option>${n}</option>`).join("");
+$("e-causeType").innerHTML = '<option value="">（選一個）</option>' + CAUSES.map(c => `<option>${c}</option>`).join("");
+renderAIButtons();
+route();
+Drive.init();
+
+function connectClaude() {
+  if (!window.claude || typeof window.claude.use !== "function") { env = "web"; render(); return; }
+  env = "claude"; render();
+  window.claude.use("downloads").then(d => { downloads = d; }).catch(() => {});
+  window.claude.use("sample").then(s => {
+    sampleFn = s || null;
+    if (s && typeof s.limits === "function") s.limits().then(l => { canImg = !!(l && l.images); }).catch(() => {});
+    renderAIButtons();
+  }).catch(() => {});
+  Promise.all([window.claude.use("db"), window.claude.use("user")]).then(async ([db, user]) => {
+    if (!db || !user || typeof user.id !== "function") return;
+    const uid = await user.id(); if (!uid) return;
+    const col = db.collection("data/users/" + uid);
+    col.onSnapshot(snap => {
+      const fromCache = !!(snap.metadata && snap.metadata.fromCache);
+      if (fromCache && snap.empty) return;
+      if (source !== "cloud") { localSnapshot = items.slice(); source = "cloud"; cloudCol = col; }
+      items = snap.docs.map(d => normalize(Object.assign({}, d.data(), { id: d.id })));
+      if (items.length) localSnapshot = localSnapshot.filter(l => !items.some(i => i.id === l.id));
+      loaded = true; render();
+    }, () => { if (source === "cloud") { source = "local"; cloudCol = null; toast("雲端暫時連不上，先使用這台裝置上的資料。", true); Local.all().then(a => { items = a.map(normalize); render(); }); } });
+  }).catch(() => {});
+}
+
+Local.open().then(() => Local.all()).then(arr => {
+  if (source !== "cloud") { items = arr.map(normalize); loaded = true; render(); }
+  connectClaude();
+});
+}
+</script>
+</body>
+</html>
